@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <pattern id="dots" x="0" y="0" width="64" height="64" patternUnits="userSpaceOnUse">
+      <rect x="30" y="30" width="5" height="5" fill="#2a2a2a"/>
+    </pattern>
+    <clipPath id="card"><rect x="4" y="4" width="1016" height="1016" rx="200"/></clipPath>
+  </defs>
+  <!-- card -->
+  <rect x="4" y="4" width="1016" height="1016" rx="200" fill="#0b0b0b" stroke="#262626" stroke-width="6"/>
+  <rect x="4" y="4" width="1016" height="1016" fill="url(#dots)" clip-path="url(#card)"/>
+
+  <!-- capsule behind phone -->
+  <path d="M470 362 L395 362 L320 375 L258 402 L205 440 L172 492 L155 548 L158 605 L180 652 L218 670 L300 674 L482 677"
+        fill="#12201a" stroke="#3DDC84" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M470 362 L410 450 L430 518 L415 595 L482 677 L300 674 L218 670 L180 652 L158 605 L155 548 L172 492 L205 440 L258 402 L320 375 L395 362 Z" fill="#12201a"/>
+
+  <!-- </> -->
+  <path d="M312 388 L294 404 L312 420 M372 388 L390 404 L372 420 M352 382 L332 426"
+        fill="none" stroke="#3DDC84" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- phone -->
+  <rect x="262" y="440" width="132" height="218" rx="20" fill="#0b0b0b" stroke="#3DDC84" stroke-width="9"/>
+  <line x1="262" y1="472" x2="394" y2="472" stroke="#3DDC84" stroke-width="6"/>
+  <circle cx="328" cy="456" r="5" fill="#3DDC84"/>
+  <!-- android head on screen -->
+  <path d="M300 520 A28 28 0 0 1 356 520 Z" fill="#3DDC84"/>
+  <circle cx="316" cy="508" r="3.5" fill="#0b0b0b"/>
+  <circle cx="340" cy="508" r="3.5" fill="#0b0b0b"/>
+  <path d="M306 494 L298 484 M350 494 L358 484" stroke="#3DDC84" stroke-width="4" stroke-linecap="round"/>
+  <!-- selected button with handles -->
+  <rect x="280" y="540" width="96" height="40" fill="none" stroke="#3DDC84" stroke-width="4" stroke-dasharray="8 6"/>
+  <rect x="290" y="548" width="76" height="24" rx="8" fill="#1e5a3c" stroke="#3DDC84" stroke-width="5"/>
+  <rect x="274" y="534" width="12" height="12" fill="#0b0b0b" stroke="#3DDC84" stroke-width="4"/>
+  <rect x="370" y="534" width="12" height="12" fill="#0b0b0b" stroke="#3DDC84" stroke-width="4"/>
+  <rect x="274" y="574" width="12" height="12" fill="#0b0b0b" stroke="#3DDC84" stroke-width="4"/>
+  <rect x="370" y="574" width="12" height="12" fill="#0b0b0b" stroke="#3DDC84" stroke-width="4"/>
+  <!-- text field -->
+  <rect x="284" y="602" width="88" height="30" rx="8" fill="none" stroke="#3DDC84" stroke-width="5"/>
+  <line x1="298" y1="610" x2="298" y2="624" stroke="#3DDC84" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- low-poly capybara -->
+  <g stroke-linejoin="round">
+    <polygon points="462,362 530,372 500,462" fill="#c08658" stroke="#c08658" stroke-width="1.5"/>
+    <polygon points="462,362 500,462 410,452" fill="#b47c51" stroke="#b47c51" stroke-width="1.5"/>
+    <polygon points="410,452 500,462 432,520" fill="#a2704a" stroke="#a2704a" stroke-width="1.5"/>
+    <polygon points="530,372 575,390 560,468" fill="#b98055" stroke="#b98055" stroke-width="1.5"/>
+    <polygon points="530,372 560,468 500,462" fill="#c58b5c" stroke="#c58b5c" stroke-width="1.5"/>
+    <polygon points="575,390 604,358 560,468" fill="#a97550" stroke="#a97550" stroke-width="1.5"/>
+    <polygon points="604,358 690,352 645,462" fill="#c98f60" stroke="#c98f60" stroke-width="1.5"/>
+    <polygon points="604,358 645,462 560,468" fill="#bd8457" stroke="#bd8457" stroke-width="1.5"/>
+    <polygon points="604,358 622,330 678,344" fill="#a97550" stroke="#a97550" stroke-width="1.5"/>
+    <polygon points="622,330 646,322 678,344" fill="#b98055" stroke="#b98055" stroke-width="1.5"/>
+    <polygon points="604,358 678,344 690,352" fill="#c48a5b" stroke="#c48a5b" stroke-width="1.5"/>
+    <polygon points="678,344 730,339 690,352" fill="#d09564" stroke="#d09564" stroke-width="1.5"/>
+    <polygon points="730,339 738,398 690,352" fill="#c88d5e" stroke="#c88d5e" stroke-width="1.5"/>
+    <polygon points="730,339 792,349 738,398" fill="#cf9463" stroke="#cf9463" stroke-width="1.5"/>
+    <polygon points="792,349 830,370 738,398" fill="#c28859" stroke="#c28859" stroke-width="1.5"/>
+    <polygon points="830,370 856,404 738,398" fill="#b98055" stroke="#b98055" stroke-width="1.5"/>
+    <polygon points="856,404 776,468 738,398" fill="#bb8256" stroke="#bb8256" stroke-width="1.5"/>
+    <polygon points="856,404 868,446 776,468" fill="#ad774f" stroke="#ad774f" stroke-width="1.5"/>
+    <polygon points="868,446 866,490 776,468" fill="#a06d47" stroke="#a06d47" stroke-width="1.5"/>
+    <polygon points="866,490 850,522 776,468" fill="#976744" stroke="#976744" stroke-width="1.5"/>
+    <polygon points="850,522 818,548 776,468" fill="#8e6140" stroke="#8e6140" stroke-width="1.5"/>
+    <polygon points="818,548 774,562 776,468" fill="#865c3d" stroke="#865c3d" stroke-width="1.5"/>
+    <polygon points="774,562 718,476 776,468" fill="#8c603f" stroke="#8c603f" stroke-width="1.5"/>
+    <polygon points="738,398 776,468 718,476" fill="#b07a50" stroke="#b07a50" stroke-width="1.5"/>
+    <polygon points="690,352 738,398 718,476" fill="#bf8557" stroke="#bf8557" stroke-width="1.5"/>
+    <polygon points="690,352 718,476 645,462" fill="#b37b51" stroke="#b37b51" stroke-width="1.5"/>
+    <polygon points="432,520 500,462 515,532" fill="#946543" stroke="#946543" stroke-width="1.5"/>
+    <polygon points="500,462 560,468 515,532" fill="#a06c47" stroke="#a06c47" stroke-width="1.5"/>
+    <polygon points="560,468 600,530 515,532" fill="#8e6140" stroke="#8e6140" stroke-width="1.5"/>
+    <polygon points="560,468 645,462 600,530" fill="#a26e48" stroke="#a26e48" stroke-width="1.5"/>
+    <polygon points="645,462 684,528 600,530" fill="#8a5e3e" stroke="#8a5e3e" stroke-width="1.5"/>
+    <polygon points="645,462 718,476 684,528" fill="#96673f" stroke="#96673f" stroke-width="1.5"/>
+    <polygon points="718,476 774,562 746,574" fill="#7d5538" stroke="#7d5538" stroke-width="1.5"/>
+    <polygon points="718,476 746,574 684,528" fill="#845a3b" stroke="#845a3b" stroke-width="1.5"/>
+    <polygon points="746,574 730,604 684,528" fill="#795236" stroke="#795236" stroke-width="1.5"/>
+    <polygon points="730,604 728,640 684,528" fill="#6f4b31" stroke="#6f4b31" stroke-width="1.5"/>
+    <polygon points="684,528 728,640 668,678" fill="#76503a" stroke="#76503a" stroke-width="1.5"/>
+    <polygon points="728,640 758,656 762,678" fill="#a3734b" stroke="#a3734b" stroke-width="1.5"/>
+    <polygon points="728,640 762,678 668,678" fill="#8a5f3f" stroke="#8a5f3f" stroke-width="1.5"/>
+    <polygon points="600,530 684,528 668,678" fill="#7c5437" stroke="#7c5437" stroke-width="1.5"/>
+    <polygon points="600,530 668,678 482,678" fill="#835a3b" stroke="#835a3b" stroke-width="1.5"/>
+    <polygon points="515,532 600,530 482,678" fill="#7a5336" stroke="#7a5336" stroke-width="1.5"/>
+    <polygon points="432,520 515,532 418,596" fill="#86603f" stroke="#86603f" stroke-width="1.5"/>
+    <polygon points="418,596 515,532 482,678" fill="#7a5336" stroke="#7a5336" stroke-width="1.5"/>
+    <ellipse cx="646" cy="346" rx="9" ry="13" transform="rotate(-12 646 346)" fill="#3a2414"/>
+    <path d="M702 420 Q724 436 748 418" fill="none" stroke="#24160c" stroke-width="9" stroke-linecap="round"/>
+    <path d="M830 410 Q842 402 852 414" fill="none" stroke="#24160c" stroke-width="8" stroke-linecap="round"/>
+    <path d="M812 538 Q832 546 850 528" fill="none" stroke="#24160c" stroke-width="8" stroke-linecap="round"/>
+  </g>
+</svg>

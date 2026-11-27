@@ -1,0 +1,98 @@
+/* variables.css – kolory motywów IDE (ciemny / jasny) w stylu Android Studio New UI */
+:root {
+  --font-ui: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", Consolas, "SF Mono", Menlo, monospace;
+  --radius: 6px;
+  --radius-sm: 4px;
+  --accent: #3574F0;
+  --accent-2: #3DDC84;
+  --danger: #E55765;
+  --warning: #E6A23C;
+  --ok: #5FB865;
+  --titlebar-h: 40px;
+  --statusbar-h: 24px;
+  --footer-h: 24px;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1E1F22;
+  --bg-2: #2B2D30;
+  --bg-3: #313438;
+  --bg-hover: #393B40;
+  --bg-input: #1E1F22;
+  --border: #393B40;
+  --border-strong: #4E5157;
+  --text: #DFE1E5;
+  --text-2: #B4B8BF;
+  --muted: #868A91;
+  --sel: #2E436E;
+  --sel-soft: #26324A;
+  --editor-bg: #1E1F22;
+  --editor-gutter: #1E1F22;
+  --editor-curline: #26282E;
+  --editor-ln: #4B5059;
+  --popup-bg: #2B2D30;
+  --canvas-bg: #2B2D30;
+  --canvas-dots: #3A3D42;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .45);
+  /* składnia */
+  --tk-keyword: #CF8E6D;
+  --tk-string: #6AAB73;
+  --tk-number: #2AACB8;
+  --tk-comment: #7A7E85;
+  --tk-fn: #56A8F5;
+  --tk-type: #BCBEC4;
+  --tk-const: #C77DBB;
+  --tk-prop: #C77DBB;
+  --tk-annotation: #B3AE60;
+  --tk-tpl: #CF8E6D;
+  --tk-tag: #D5B778;
+  --tk-tag-pkg: #9A8A6A;
+  --tk-attr: #BABABA;
+  --tk-ns: #C77DBB;
+  --tk-value: #6AAB73;
+  --tk-ref: #56A8F5;
+  --tk-punct: #BCBEC4;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F7F8FA;
+  --bg-2: #FFFFFF;
+  --bg-3: #EBECF0;
+  --bg-hover: #DFE1E5;
+  --bg-input: #FFFFFF;
+  --border: #EBECF0;
+  --border-strong: #C9CCD6;
+  --text: #1F2024;
+  --text-2: #3D3F45;
+  --muted: #6C707E;
+  --sel: #D4E2FF;
+  --sel-soft: #E8EFFF;
+  --editor-bg: #FFFFFF;
+  --editor-gutter: #FFFFFF;
+  --editor-curline: #F5F8FE;
+  --editor-ln: #AEB3C2;
+  --popup-bg: #FFFFFF;
+  --canvas-bg: #F2F3F5;
+  --canvas-dots: #DADCE3;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .16);
+  --tk-keyword: #0033B3;
+  --tk-string: #067D17;
+  --tk-number: #1750EB;
+  --tk-comment: #8C8C8C;
+  --tk-fn: #00627A;
+  --tk-type: #000000;
+  --tk-const: #871094;
+  --tk-prop: #871094;
+  --tk-annotation: #9E880D;
+  --tk-tpl: #0037A6;
+  --tk-tag: #0033B3;
+  --tk-tag-pkg: #6A7A9A;
+  --tk-attr: #174AD4;
+  --tk-ns: #871094;
+  --tk-value: #067D17;
+  --tk-ref: #1750EB;
+  --tk-punct: #080808;
+}

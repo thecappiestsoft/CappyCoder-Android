@@ -1,0 +1,62 @@
+/* editor.css – edytor kodu, podświetlanie składni, okno podpowiedzi */
+.ce { position: relative; flex: 1; display: flex; min-height: 0; background: var(--editor-bg); overflow: hidden; }
+.ce-gutter { flex: 0 0 auto; width: 52px; background: var(--editor-gutter); overflow: hidden; position: relative; border-right: 1px solid var(--border); }
+.ce-lines { padding: 6px 0; font: 13px/20px var(--font-mono); color: var(--editor-ln); text-align: right; will-change: transform; }
+.ce-ln { padding-right: 12px; height: 20px; position: relative; }
+.ce-ln.cur { color: var(--text-2); }
+.ce-ln.err::before, .ce-ln.warn::before { content: ""; position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+.ce-ln.warn::before { background: var(--warning); border-radius: 1px; transform: rotate(45deg); }
+.ce-body { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.ce-hl, .ce-input {
+  margin: 0; padding: 6px 12px 40px; font: 13px/20px var(--font-mono); tab-size: 4; white-space: pre; letter-spacing: 0; word-spacing: 0; font-variant-ligatures: none;
+}
+.ce-hl { position: absolute; top: 0; left: 0; min-width: 100%; color: var(--text); pointer-events: none; will-change: transform; }
+.ce-input {
+  position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; background: transparent; color: transparent; caret-color: var(--text);
+  overflow: auto; z-index: 1;
+}
+.ce-input::selection { background: var(--sel); color: transparent; }
+.ce-curline { position: absolute; left: 0; right: 0; background: var(--editor-curline); pointer-events: none; }
+.ce-probe { position: absolute; visibility: hidden; font: 13px var(--font-mono); white-space: pre; }
+
+.ce-popup {
+  position: absolute; z-index: 30; width: 440px; max-width: calc(100% - 8px); max-height: 260px; overflow: auto; background: var(--popup-bg);
+  border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow); padding: 3px; font: 13px var(--font-mono);
+}
+.ce-item { display: flex; align-items: center; gap: 8px; padding: 2px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; height: 24px; }
+.ce-item.sel { background: var(--sel); }
+.ce-item b { color: var(--accent); font-weight: 700; }
+html[data-theme="dark"] .ce-item b { color: #6EA8FE; }
+.ce-kind { width: 16px; height: 16px; display: inline-grid; place-items: center; border-radius: 50%; font: 700 9px var(--font-ui); color: #fff; background: #7A7E85; flex: 0 0 auto; }
+.k-class { background: #3D8FD1; }
+.k-method, .k-fun { background: #D97E3A; }
+.k-prop, .k-var { background: #A365C9; }
+.k-keyword, .k-const { background: #6B7280; }
+.k-snippet, .k-tools { background: #3DAE6B; }
+.k-attr { background: #C77DBB; }
+.k-color { background: none; color: var(--danger); }
+.ce-label { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.ce-detail { flex: 1; text-align: right; color: var(--muted); overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+
+/* tokeny */
+.tk-keyword { color: var(--tk-keyword); }
+.tk-string { color: var(--tk-string); }
+.tk-escape { color: var(--tk-keyword); }
+.tk-number { color: var(--tk-number); }
+.tk-comment { color: var(--tk-comment); font-style: italic; }
+.tk-fn, .tk-fn-decl { color: var(--tk-fn); }
+.tk-type { color: var(--tk-type); }
+.tk-const { color: var(--tk-const); font-style: italic; }
+.tk-prop { color: var(--tk-prop); }
+.tk-annotation { color: var(--tk-annotation); }
+.tk-tpl { color: var(--tk-tpl); }
+.tk-op { color: var(--text); }
+.tk-tag { color: var(--tk-tag); }
+.tk-tag-pkg { color: var(--tk-tag-pkg); }
+.tk-attr { color: var(--tk-attr); }
+.tk-ns { color: var(--tk-ns); }
+.tk-value { color: var(--tk-value); }
+.tk-ref { color: var(--tk-ref); }
+.tk-punct { color: var(--tk-punct); }
+.tk-prolog { color: var(--tk-comment); }
+.tk-entity { color: var(--tk-number); }

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CappyCoder - Android</title>
+  <meta name="description" content="CappyCoder - Android: wizualne tworzenie aplikacji na Androida w Kotlinie w przeglądarce, z eksportem do Android Studio.">
+  <meta name="theme-color" content="#1E1F22">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/logo.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/editor.css">
+  <link rel="stylesheet" href="css/designer.css">
+  <link rel="stylesheet" href="css/widgets.css">
+  <link rel="stylesheet" href="css/emulator.css">
+</head>
+<body>
+  <div id="ide" class="ide">
+    <!-- Pasek tytułu: logo, menu, pasek narzędzi -->
+    <header class="titlebar">
+      <div class="brand">
+        <img src="assets/icons/logo.svg" alt="" width="26" height="26">
+        <span class="app-name">CappyCoder - Android</span>
+      </div>
+      <nav id="menubar" class="menubar" aria-label="Menu"></nav>
+      <div id="mainToolbar" class="main-toolbar"></div>
+    </header>
+
+    <div class="workspace">
+      <!-- Lewy pasek okien narzędziowych -->
+      <aside class="toolstrip left" aria-label="Tool windows">
+        <button class="strip-btn on" id="btnProject" data-i18n-title="tool.project" title="Project"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+        <span class="strip-flex"></span>
+        <button class="strip-btn" data-tool="logcat" data-i18n-title="tool.logcat" title="Logcat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 16a7 7 0 0 1 14 0z"/><path d="M7 9L5 6M17 9l2-3"/></svg></button>
+        <button class="strip-btn" data-tool="build" data-i18n-title="tool.build" title="Build"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6l4 4M3 21l9-9M12 4l8 8-3 3-8-8z"/></svg></button>
+        <button class="strip-btn" data-tool="problems" data-i18n-title="tool.problems" title="Problems"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg><span id="problemsBadge" class="badge hidden"></span></button>
+        <button class="strip-btn" data-tool="terminal" data-i18n-title="tool.terminal" title="Terminal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-5-6-5M12 19h8"/></svg></button>
+      </aside>
+
+      <!-- Okno Project -->
+      <section id="leftPanel" class="left-panel">
+        <div id="projectTree" class="project-tree"></div>
+      </section>
+      <div id="leftResizer" class="resizer v" aria-hidden="true"></div>
+
+      <!-- Edytory + dolne okna narzędziowe -->
+      <main class="center">
+        <div class="editor-area">
+          <div id="tabBar" class="tab-bar"></div>
+          <div id="editorHost" class="editor-host">
+            <div id="editorEmpty" class="editor-empty hidden">
+              <img src="assets/icons/logo.svg" alt="" width="96" height="96">
+              <p data-i18n="empty.title">Otwórz plik z okna Project</p>
+              <div class="empty-actions">
+                <button class="btn" id="emptyNewActivity" data-i18n="new.activity">Nowa aktywność</button>
+                <button class="btn primary" id="emptyRun" data-i18n="run.runApp">Uruchom aplikację</button>
+              </div>
+              <p class="dim" data-i18n="empty.hint">Shift+F10 – uruchom · Ctrl+Spacja – podpowiedzi · przeciągnij kontrolki z Palety</p>
+            </div>
+          </div>
+        </div>
+        <div id="bottomResizer" class="resizer h" aria-hidden="true"></div>
+        <section id="bottomPanel" class="bottom-panel">
+          <div class="pane-tabs">
+            <button class="pane-tab" data-tool="logcat">Logcat</button>
+            <button class="pane-tab" data-tool="build">Build</button>
+            <button class="pane-tab" data-tool="problems">Problems</button>
+            <button class="pane-tab" data-tool="terminal">Terminal</button>
+          </div>
+          <div id="paneLogcat" class="pane"></div>
+          <div id="paneBuild" class="pane hidden"></div>
+          <div id="paneProblems" class="pane hidden"></div>
+          <div id="paneTerminal" class="pane hidden"></div>
+        </section>
+      </main>
+
+      <!-- Running Devices / Device Manager -->
+      <div id="rightResizer" class="resizer v" aria-hidden="true"></div>
+      <section id="rightPanel" class="right-panel">
+        <div class="pane-tabs">
+          <button class="pane-tab" data-tool="running">Running Devices</button>
+          <button class="pane-tab" data-tool="devices">Device Manager</button>
+        </div>
+        <div id="paneRunning" class="pane"></div>
+        <div id="paneDevices" class="pane hidden"></div>
+      </section>
+      <aside class="toolstrip right" aria-label="Device tool windows">
+        <button class="strip-btn" data-tool="running" data-i18n-title="tool.running" title="Running Devices"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg></button>
+        <button class="strip-btn" data-tool="devices" data-i18n-title="tool.devices" title="Device Manager"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="13" height="16" rx="2"/><rect x="14" y="9" width="7" height="11" rx="1"/></svg></button>
+      </aside>
+    </div>
+
+    <!-- Pasek stanu -->
+    <div class="statusbar">
+      <span id="statusRun" class="st-run"></span>
+      <span id="statusMsg" class="st-msg"></span>
+      <span class="tb-flex"></span>
+      <span id="statusSaved" class="dim"></span>
+      <span id="statusFile"></span>
+      <span id="statusPos"></span>
+    </div>
+
+    <!-- Stopka -->
+    <footer class="footer">© 2026 CappySoft.pl</footer>
+  </div>
+
+  <!-- Tryb podglądu na telefonie (#run=...) -->
+  <div id="phoneHost" class="phone-host hidden">
+    <div class="phone-emu"></div>
+    <button class="phone-start btn primary" data-i18n="dev.tapToStart">Dotknij, aby uruchomić aplikację</button>
+    <footer class="footer">© 2026 CappySoft.pl</footer>
+  </div>
+
+  <!-- Rdzeń -->
+  <script src="js/core/util.js"></script>
+  <script src="js/i18n/pl.js"></script>
+  <script src="js/i18n/en.js"></script>
+  <script src="js/core/i18n.js"></script>
+  <script src="js/core/theme.js"></script>
+  <script src="js/core/devices.js"></script>
+  <!-- Projekt -->
+  <script src="js/project/zip.js"></script>
+  <script src="js/project/templates.js"></script>
+  <script src="js/project/project.js"></script>
+  <script src="js/project/layoutXml.js"></script>
+  <script src="js/project/lint.js"></script>
+  <script src="js/project/exporter.js"></script>
+  <!-- Kontrolki -->
+  <script src="js/widgets/renderer.js"></script>
+  <script src="js/widgets/views.js"></script>
+  <script src="js/widgets/registry.js"></script>
+  <!-- Edytor kodu -->
+  <script src="js/editor/highlight.js"></script>
+  <script src="js/editor/androidApi.js"></script>
+  <script src="js/editor/completion.js"></script>
+  <script src="js/editor/codeEditor.js"></script>
+  <!-- Symulacja Kotlin / Android -->
+  <script src="js/emulator/kotlinParser.js"></script>
+  <script src="js/emulator/kotlinInterpreter.js"></script>
+  <script src="js/emulator/kotlinStdlib.js"></script>
+  <script src="js/emulator/androidRuntime.js"></script>
+  <script src="js/emulator/emulator.js"></script>
+  <!-- Urządzenia / budowanie -->
+  <script src="js/device/device.js"></script>
+  <!-- Edytor wizualny -->
+  <script src="js/designer/layoutEditor.js"></script>
+  <script src="js/designer/canvas.js"></script>
+  <script src="js/designer/palette.js"></script>
+  <script src="js/designer/componentTree.js"></script>
+  <script src="js/designer/attributes.js"></script>
+  <!-- Interfejs -->
+  <script src="js/ui/ui.js"></script>
+  <script src="js/ui/projectTree.js"></script>
+  <script src="js/ui/tabs.js"></script>
+  <script src="js/ui/toolWindows.js"></script>
+  <script src="js/ui/actions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

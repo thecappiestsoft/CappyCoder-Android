@@ -1,0 +1,103 @@
+/* emulator.css – panel "Running Devices": ramka urządzenia, pasek stanu, ekran startowy, Toast/Snackbar/dialogi */
+.emu-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.emu-toolbar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-bottom: 1px solid var(--border); flex: 0 0 auto; flex-wrap: wrap; }
+.emu-toolbar .cc-select { height: 24px; font-size: 12px; max-width: 170px; }
+.emu-title { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; margin-right: 4px; white-space: nowrap; }
+.emu-body { flex: 1; display: flex; min-height: 0; position: relative; }
+.emu-stage { flex: 1; position: relative; overflow: hidden; background: var(--canvas-bg); }
+.emu-side { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; padding: 8px 4px; border-left: 1px solid var(--border); }
+.emu-side .sep { height: 1px; background: var(--border); margin: 4px 2px; }
+.emu-side-btn { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 6px; background: none; color: var(--text-2); cursor: pointer; }
+.emu-side-btn:hover { background: var(--bg-hover); color: var(--text); }
+
+.emu-device { position: absolute; left: 0; top: 0; transform-origin: 0 0; background: #111; border-radius: 48px; padding: 10px; box-shadow: 0 0 0 2px #2a2a2a, 0 14px 40px rgba(0, 0, 0, .45); }
+.emu-device.vibrating { animation: cc-vibrate .08s linear infinite; }
+.emu-device.shaking { animation: cc-shake .45s ease-in-out; }
+@keyframes cc-vibrate { 0% { translate: -1.5px 0; } 50% { translate: 1.5px 0; } 100% { translate: -1.5px 0; } }
+@keyframes cc-shake { 0%, 100% { translate: 0 0; } 20% { translate: -12px 4px; } 40% { translate: 12px -4px; } 60% { translate: -8px 2px; } 80% { translate: 8px -2px; } }
+.emu-screen { position: relative; overflow: hidden; background: #000; display: flex; flex-direction: column; color: #fff; }
+
+.emu-statusbar { height: 28px; flex: 0 0 28px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font: 500 13px Roboto, var(--font-ui); color: var(--md-onSurface, #1D1B20); background: var(--md-surface, #FEF7FF); z-index: 3; position: relative; }
+.emu-screen.night .emu-statusbar { color: #E6E0E9; background: #141218; }
+.emu-statusbar .sb-icons { display: inline-flex; align-items: center; gap: 4px; }
+.sb-bat { width: 20px; height: 10px; border: 1.5px solid currentColor; border-radius: 3px; display: inline-flex; padding: 1px; position: relative; }
+.sb-bat span { background: currentColor; border-radius: 1px; }
+.emu-apps { flex: 1; display: flex; flex-direction: column; min-height: 0; position: relative; }
+.emu-activity { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--md-surface); color: var(--md-onSurface); animation: cc-act-in .22s ease-out; }
+@keyframes cc-act-in { from { opacity: 0; transform: translateX(24px); } }
+.emu-actionbar { height: 64px; flex: 0 0 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--md-surface); color: var(--md-onSurface); font: 400 22px Roboto, var(--font-ui); }
+.ab-up { display: inline-flex; cursor: pointer; padding: 6px; margin-left: -6px; border-radius: 50%; }
+.ab-up:hover { background: var(--md-surfaceContainerHigh); }
+.ab-titles { display: flex; flex-direction: column; min-width: 0; }
+.ab-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ab-sub { font-size: 14px; color: var(--md-onSurfaceVariant); }
+.ab-sub:empty { display: none; }
+.emu-content { flex: 1; position: relative; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.emu-navbar { height: 24px; flex: 0 0 24px; display: grid; place-items: center; background: var(--md-surface, #FEF7FF); cursor: pointer; z-index: 3; }
+.emu-screen.night .emu-navbar { background: #141218; }
+.emu-navbar .pill { width: 108px; height: 4px; border-radius: 2px; background: #1D1B20; opacity: .55; }
+.emu-screen.night .emu-navbar .pill { background: #E6E0E9; }
+
+/* Ekran startowy */
+.emu-home { position: absolute; inset: 28px 0 24px; display: flex; flex-direction: column; align-items: center; padding: 48px 20px 20px; color: #fff; background: radial-gradient(120% 80% at 20% 10%, #3DDC84 0%, transparent 55%), radial-gradient(120% 90% at 90% 90%, #6750A4 0%, transparent 60%), linear-gradient(160deg, #0B3B2B, #1B1035); z-index: 2; }
+.home-clock { font: 300 72px Roboto, var(--font-ui); letter-spacing: -2px; }
+.home-date { font-size: 15px; opacity: .9; text-transform: capitalize; }
+.home-grid { margin-top: auto; display: grid; grid-template-columns: repeat(4, 76px); gap: 16px 8px; justify-content: center; }
+.home-app { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; color: #fff; font: 12px Roboto, var(--font-ui); cursor: pointer; text-align: center; }
+.home-app img, .home-ic { width: 56px; height: 56px; border-radius: 50%; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); background: #3DDC84; }
+.home-app span:last-child { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-app.fake { cursor: default; opacity: .9; }
+.home-ic.c1 { background: conic-gradient(#EA4335 0 33%, #FBBC05 0 66%, #34A853 0); }
+.home-ic.c2 { background: #5F6368; }
+.home-ic.c3 { background: #1A73E8; }
+.home-app:not(.fake):hover img { transform: scale(1.06); }
+.home-hint { margin-top: 18px; font-size: 12px; opacity: .8; text-align: center; }
+
+/* Nakładki */
+.emu-overlays { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+.emu-overlays > * { pointer-events: auto; }
+.emu-toasts { position: absolute; left: 0; right: 0; bottom: 72px; display: flex; justify-content: center; pointer-events: none !important; }
+.emu-toast { max-width: 80%; background: #E6E0E9; color: #1D1B20; border-radius: 24px; padding: 10px 18px; font: 14px Roboto, var(--font-ui); box-shadow: 0 2px 8px rgba(0, 0, 0, .3); animation: cc-fade .2s ease-out; transition: opacity .3s; display: flex; align-items: center; gap: 8px; }
+.emu-toast::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: #3DDC84; flex: 0 0 auto; }
+.emu-toast.out { opacity: 0; }
+@keyframes cc-fade { from { opacity: 0; transform: translateY(8px); } }
+.emu-snackbar { position: absolute; left: 12px; right: 12px; bottom: 40px; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; background: #322F35; color: #F5EFF7; border-radius: 4px; font: 14px Roboto, var(--font-ui); box-shadow: 0 3px 10px rgba(0, 0, 0, .35); animation: cc-fade .2s ease-out; }
+.emu-snackbar span { flex: 1; }
+.emu-snackbar button { background: none; border: 0; color: #D0BCFF; font: 500 14px Roboto, var(--font-ui); padding: 8px 12px; cursor: pointer; border-radius: 20px; }
+.emu-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .32); display: grid; place-items: center; padding: 24px; animation: cc-fade .15s ease-out; }
+.emu-dialog { width: min(312px, 100%); max-height: 80%; overflow: auto; background: #ECE6F0; color: #1D1B20; border-radius: 28px; padding: 24px; font-family: Roboto, var(--font-ui); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); }
+.emu-screen.night .emu-dialog { background: #2B2930; color: #E6E0E9; }
+.dlg-title { font-size: 24px; margin-bottom: 16px; line-height: 1.25; }
+.dlg-msg { font-size: 14px; line-height: 20px; color: #49454F; white-space: pre-wrap; }
+.emu-screen.night .dlg-msg { color: #CAC4D0; }
+.dlg-items { margin: 0 -24px; }
+.dlg-item { padding: 14px 24px; font-size: 16px; cursor: pointer; display: flex; align-items: center; gap: 14px; }
+.dlg-item:hover { background: rgba(0, 0, 0, .06); }
+.dlg-item .radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #49454F; flex: 0 0 auto; }
+.dlg-item.checked .radio { border: 5px solid #6750A4; }
+.dlg-view { margin-top: 12px; display: flex; flex-direction: column; --md-onSurface: #1D1B20; --md-onSurfaceVariant: #49454F; --md-primary: #6750A4; }
+.dlg-view > .v { width: 100%; }
+.dlg-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; flex-wrap: wrap; }
+.dlg-buttons button { background: none; border: 0; color: #6750A4; font: 500 14px Roboto, var(--font-ui); padding: 10px 12px; border-radius: 20px; cursor: pointer; }
+.emu-screen.night .dlg-buttons button { color: #D0BCFF; }
+.dlg-buttons button:hover { background: rgba(103, 80, 164, .1); }
+.dlg-buttons .neutral { margin-right: auto; }
+.emu-volume { position: absolute; right: 12px; top: 30%; width: 44px; height: 160px; background: #ECE6F0; border-radius: 22px; padding: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.emu-volume .bar { width: 100%; height: 100%; background: #CAC4D0; border-radius: 10px; position: relative; overflow: hidden; }
+.emu-volume .fill { position: absolute; left: 0; right: 0; bottom: 0; background: #6750A4; }
+
+/* Rozszerzone kontrolki */
+.emu-extended { position: absolute; right: 42px; top: 8px; bottom: 8px; width: 270px; background: var(--popup-bg); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: var(--shadow); padding: 8px 12px; overflow: auto; z-index: 20; display: flex; flex-direction: column; gap: 6px; }
+.ext-head { display: flex; justify-content: space-between; align-items: center; }
+.ext-sec { margin-top: 8px; font-weight: 600; font-size: 12px; color: var(--text-2); text-transform: uppercase; letter-spacing: .04em; }
+.ext-row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 6px; font-size: 12px; }
+.ext-row input[type="number"] { height: 24px; background: var(--bg-input); color: var(--text); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; width: 100%; }
+.ext-range { display: flex; align-items: center; gap: 6px; }
+.ext-range input { flex: 1; min-width: 0; accent-color: var(--accent); }
+.ext-range output { width: 38px; text-align: right; font: 11px var(--font-mono); color: var(--muted); }
+
+/* Pełny ekran (telefon) */
+.emu-panel.fullscreen .emu-side { display: none; }
+.emu-panel.fullscreen .emu-stage { background: #000; }
+.emu-panel.fullscreen .emu-toolbar { background: #111; border-color: #222; color: #ddd; }
+.emu-panel.fullscreen .emu-device { background: transparent; box-shadow: none; padding: 10px; }
