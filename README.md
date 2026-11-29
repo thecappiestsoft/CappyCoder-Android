@@ -1,6 +1,6 @@
-# CappyCoder - Android
+# CappyCoder Android
 
-<img src="assets/icons/logo.svg" width="96" alt="CappyCoder - Android">
+<img src="assets/icons/logo.svg" width="96" alt="CappyCoder Android">
 
 **PL** · Wizualne tworzenie aplikacji na Androida w **Kotlinie**, bezpośrednio w przeglądarce, w interfejsie wzorowanym na Android Studio. Projekty eksportujesz jako gotowy projekt Gradle do **Android Studio**, a plik APK zbudujesz w **GitHub Actions**.
 

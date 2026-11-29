@@ -269,7 +269,7 @@
     about() {
       const body = h('div', { class: 'about' },
         h('img', { src: 'assets/icons/logo.svg', width: 96, height: 96, alt: '' }),
-        h('h2', null, 'CappyCoder - Android'),
+        h('h2', null, 'CappyCoder Android'),
         h('p', null, t('about.text')),
         h('p', { class: 'dim' }, `Kotlin ${CC.versions.kotlin} · AGP ${CC.versions.agp} · Gradle ${CC.versions.gradle} · API ${CC.versions.compileSdk}`),
         h('p', null, '© 2026 CappySoft.pl'));

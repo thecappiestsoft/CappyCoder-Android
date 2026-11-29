@@ -1,4 +1,4 @@
-# Architektura CappyCoder - Android
+# Architektura CappyCoder Android
 
 Aplikacja jest w 100% statyczna: zwykłe skrypty `<script>` ładowane w kolejności z `index.html`, bez bundlera i bez zależności. Dzięki temu działa na GitHub Pages i z pliku lokalnego. Wszystkie moduły rejestrują się w globalnej przestrzeni nazw `window.CC`.
 

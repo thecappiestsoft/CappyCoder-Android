@@ -911,7 +911,7 @@ jobs:
 `,
         'README.md': `# ${p.name}
 
-Projekt utworzony w **CappyCoder - Android** / Project created with **CappyCoder - Android**.
+Projekt utworzony w **CappyCoder Android** / Project created with **CappyCoder Android**.
 
 ## Android Studio
 1. *File → Open…* i wskaż ten folder / open this folder.

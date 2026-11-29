@@ -1,5 +1,5 @@
 /*
- * CappyCoder - Android
+ * CappyCoder Android
  * core/util.js – globalna przestrzeń nazw CC, szyna zdarzeń i funkcje pomocnicze.
  * Wszystkie moduły to zwykłe skrypty (bez bundlera), więc działają także z file://
  */
