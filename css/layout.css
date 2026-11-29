@@ -30,6 +30,7 @@ html[data-theme="dark"] .titlebar { background: #2B2D30; }
 .brand { display: flex; align-items: center; gap: 8px; padding-right: 6px; white-space: nowrap; }
 .brand img { border-radius: 6px; }
 .app-name { font-weight: 600; font-size: 13px; }
+.app-name-accent { color: #3DDC84; }
 .menubar { display: flex; gap: 0; }
 .menu-btn {
   background: none; border: 0; color: var(--text); font: inherit; padding: 5px 9px; border-radius: var(--radius-sm); cursor: pointer;
