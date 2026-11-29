@@ -46,7 +46,7 @@
         files[`${root}/${path}`] = typeof content === 'string' && content.startsWith('data:') ? dataUrlToBytes(content) : content;
       }
       // Plik z metadanymi CappyCoder (pozwala zaimportować projekt z powrotem)
-      files[`${root}/.cappycoder.json`] = JSON.stringify({ name: p.name, pkg: p.pkg, minSdk: p.minSdk, version: p.version, tool: 'CappyCoder - Android' }, null, 2);
+      files[`${root}/.cappycoder.json`] = JSON.stringify({ name: p.name, pkg: p.pkg, minSdk: p.minSdk, version: p.version, tool: 'CappyCoder Android' }, null, 2);
       return files;
     },
 

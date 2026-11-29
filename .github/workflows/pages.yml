@@ -1,5 +1,5 @@
-# Publikacja CappyCoder - Android na GitHub Pages (statyczne pliki, bez budowania).
-# Publishes CappyCoder - Android to GitHub Pages (static files, no build step).
+# Publikacja CappyCoder Android na GitHub Pages (statyczne pliki, bez budowania).
+# Publishes CappyCoder Android to GitHub Pages (static files, no build step).
 name: Deploy to GitHub Pages
 
 on:

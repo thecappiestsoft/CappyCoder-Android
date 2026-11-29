@@ -210,7 +210,7 @@
       CC.bus.on('project:renamed', () => { APP.buildToolbar(); CC.projectTree.render(); });
       CC.bus.on('devices:changed', () => APP.buildToolbar());
       CC.bus.on('theme', () => { const tab = CC.tabs.current(); if (tab && tab.code) tab.code.render(); });
-      CC.bus.emit('logcat', { level: 'I', tag: 'CappyCoder', msg: 'CappyCoder - Android ready · Kotlin ' + CC.versions.kotlin, pid: 0, time: new Date() });
+      CC.bus.emit('logcat', { level: 'I', tag: 'CappyCoder', msg: 'CappyCoder Android ready · Kotlin ' + CC.versions.kotlin, pid: 0, time: new Date() });
       const btnProject = document.getElementById('btnProject');
       const left = document.getElementById('leftPanel');
       if (CC.util.store.get('cc.leftHidden', false)) { left.classList.add('hidden'); btnProject.classList.remove('on'); }

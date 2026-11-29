@@ -1,5 +1,5 @@
 {
-  "name": "CappyCoder - Android",
+  "name": "CappyCoder Android",
   "short_name": "CappyCoder",
   "description": "Visual Android app builder in Kotlin – in your browser. Export to Android Studio.",
   "start_url": "./index.html",
