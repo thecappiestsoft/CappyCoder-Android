@@ -59,7 +59,12 @@
       if (usesPrefix(node, 'app')) lines.push(`xmlns:app="${NS.app}"`);
       if (usesPrefix(node, 'tools')) lines.push(`xmlns:tools="${NS.tools}"`);
     }
-    for (const name of sortAttrs(Object.keys(node.attrs))) lines.push(`${name}="${escAttr(node.attrs[name])}"`);
+    // puste wartości atrybutów są błędem AAPT – nie zapisujemy ich
+    for (const name of sortAttrs(Object.keys(node.attrs))) {
+      const v = node.attrs[name];
+      if (v == null || String(v).trim() === '') continue;
+      lines.push(`${name}="${escAttr(v)}"`);
+    }
     let s = `${pad}<${node.tag}`;
     if (lines.length) s += '\n' + lines.map(l => apad + l).join('\n');
     if (!node.children.length) return s + ' />';

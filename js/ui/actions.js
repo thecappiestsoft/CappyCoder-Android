@@ -10,15 +10,44 @@
 
   const A = CC.actions = {
     /* ---------- Projekt ---------- */
+    /**
+     * Przed zamianą bieżącego projektu pyta, co z nim zrobić (zostaw na liście / pobierz ZIP / usuń).
+     * Projekty są zapisywane automatycznie, więc „zachowaj” po prostu przełącza projekt.
+     */
+    guardCurrent(next) {
+      const cur = CC.project.data;
+      if (!cur || !Object.keys(cur.files || {}).length) { next(); return; }
+      CC.project.saveNow();
+      const body = h('div', { class: 'form' },
+        h('p', null, t('save.question', { name: cur.name })),
+        h('p', { class: 'hint' }, t('save.hint')));
+      CC.ui.dialog({
+        title: t('save.title'), body,
+        buttons: [
+          { label: t('dialog.cancel') },
+          { label: t('save.discard'), danger: true, onClick: () => { CC.projectStore.remove(cur.id).then(next); } },
+          { label: t('save.zip'), onClick: () => { CC.exporter.exportZip(cur.profile || 'modern').then(next); } },
+          { label: t('save.keep'), primary: true, onClick: next }
+        ]
+      });
+    },
+
+    /* ---------- Projekt ---------- */
     newProject() {
+      A.guardCurrent(() => A.newProjectDialog());
+    },
+
+    newProjectDialog() {
       const tpls = CC.templates.list;
-      let chosen = 'counter';
+      let chosen = 'empty';
       const grid = h('div', { class: 'tpl-grid' });
       tpls.forEach(id => {
-        const card = h('div', { class: 'tpl-card' + (id === chosen ? ' on' : '') },
+        const card = h('div', { class: 'tpl-card' + (id === chosen ? ' on' : ''), tabindex: 0 },
           h('div', { class: 'tpl-preview tpl-' + id }, h('span')),
           h('b', null, t('tpl.' + id)), h('span', { class: 'dim' }, t('tpl.' + id + '.desc')));
-        card.addEventListener('click', () => { chosen = id; grid.querySelectorAll('.tpl-card').forEach(c => c.classList.toggle('on', c === card)); });
+        const pick = () => { chosen = id; grid.querySelectorAll('.tpl-card').forEach(c => c.classList.toggle('on', c === card)); };
+        card.addEventListener('click', pick);
+        card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
         grid.appendChild(card);
       });
       const name = h('input', { class: 'field', value: 'My Application' });
@@ -27,44 +56,133 @@
       const minSdk = h('select', { class: 'field' });
       [[21, 'Lollipop 5.0'], [24, 'Nougat 7.0'], [26, 'Oreo 8.0'], [28, 'Pie 9.0'], [30, 'R 11'], [33, 'Tiramisu 13'], [35, 'Vanilla Ice Cream 15']].forEach(([v, l]) => minSdk.appendChild(h('option', { value: v }, `API ${v} ("${l}")`)));
       minSdk.value = 24;
+      const lang = h('select', { class: 'field' });
+      [['en', t('np.lang.en')], ['pl', t('np.lang.pl')], ['both', t('np.lang.both')]].forEach(([v, l]) => lang.appendChild(h('option', { value: v }, l)));
+      lang.value = CC.i18n.lang === 'pl' ? 'both' : 'en';
+      const prof = h('select', { class: 'field' });
+      Object.entries(CC.profiles).forEach(([id, P]) => prof.appendChild(h('option', { value: id }, t('export.prof.' + id) + ` — AGP ${P.agp}, Kotlin ${P.kotlin}`)));
+      prof.value = 'modern';
       const body = h('div', { class: 'form' },
         h('div', { class: 'form-label' }, t('np.template')), grid,
-        h('label', null, t('np.name'), name),
-        h('label', null, t('np.package'), pkg),
-        h('label', null, t('np.minSdk'), minSdk),
-        h('label', null, t('np.language'), h('select', { class: 'field', disabled: true }, h('option', null, 'Kotlin'))),
-        h('label', null, t('np.buildConfig'), h('select', { class: 'field', disabled: true }, h('option', null, 'Kotlin DSL (build.gradle.kts) + Version Catalog'))));
+        h('div', { class: 'form-row2' },
+          h('label', null, t('np.name'), name),
+          h('label', null, t('np.package'), pkg)),
+        h('div', { class: 'form-row2' },
+          h('label', null, t('np.appLang'), lang),
+          h('label', null, t('np.minSdk'), minSdk)),
+        h('label', null, t('np.studio'), prof),
+        h('p', { class: 'hint' }, t('np.codeLang')));
       CC.ui.dialog({
         title: t('np.title'), body, wide: true,
         buttons: [{ label: t('dialog.cancel') }, {
           label: t('np.finish'), primary: true, onClick: () => {
             if (!/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(pkg.value)) { CC.ui.toast(t('np.badPackage')); return false; }
-            const p = CC.templates.create({ name: name.value.trim() || 'My Application', pkg: pkg.value.trim(), minSdk: +minSdk.value, template: chosen });
-            CC.util.store.set('cc.tabs', null);
-            CC.emulator.stop(true);
-            CC.project.replace(p);
+            const p = CC.templates.create({ name: name.value.trim() || 'My Application', pkg: pkg.value.trim(), minSdk: +minSdk.value, template: chosen, lang: lang.value });
+            p.profile = prof.value;
+            A.switchTo(p);
             CC.bus.emit('status', t('status.created', { name: p.name }));
           }
         }]
       });
     },
 
+    /** Przełącza IDE na inny projekt. */
+    switchTo(p) {
+      CC.util.store.set('cc.tabs', null);
+      CC.emulator.stop(true);
+      CC.project.replace(p);
+    },
+
     openZip() {
-      const input = h('input', { type: 'file', accept: '.zip,application/zip' });
-      input.addEventListener('change', async () => {
-        const f = input.files[0];
-        if (!f) return;
-        try {
-          const p = await CC.exporter.importZip(f);
-          CC.util.store.set('cc.tabs', null);
-          CC.emulator.stop(true);
-          CC.project.replace(p);
-          CC.bus.emit('status', t('status.imported', { name: p.name }));
-        } catch (e) {
-          CC.ui.dialog({ title: t('import.title'), body: String(e.message || e), buttons: [{ label: 'OK', primary: true }] });
-        }
+      A.guardCurrent(() => {
+        const input = h('input', { type: 'file', accept: '.zip,application/zip' });
+        input.addEventListener('change', async () => {
+          const f = input.files[0];
+          if (!f) return;
+          try {
+            const p = await CC.exporter.importZip(f);
+            p.id = CC.projectStore.newId();
+            A.switchTo(p);
+            CC.bus.emit('status', t('status.imported', { name: p.name }));
+          } catch (e) {
+            CC.ui.dialog({ title: t('import.title'), body: String(e.message || e), buttons: [{ label: 'OK', primary: true }] });
+          }
+        });
+        input.click();
       });
-      input.click();
+    },
+
+    /** Moje projekty: otwórz, zmień nazwę, duplikuj, usuń. */
+    async myProjects() {
+      CC.project.saveNow();
+      const list = h('div', { class: 'proj-list' });
+      const fill = async () => {
+        list.innerHTML = '';
+        const items = await CC.projectStore.list();
+        if (!items.length) list.appendChild(h('p', { class: 'dim' }, t('proj.none')));
+        items.forEach(it => {
+          const isCur = it.id === CC.project.data.id;
+          const when = it.updatedAt ? new Date(it.updatedAt).toLocaleString(CC.i18n.lang) : '';
+          const row = h('div', { class: 'proj-row' + (isCur ? ' current' : '') },
+            h('span', { class: 'proj-ic', html: icon('folder', 18) }),
+            h('div', { class: 'proj-meta' },
+              h('b', null, it.name + (isCur ? ' · ' + t('proj.current') : '')),
+              h('span', { class: 'dim' }, `${it.pkg || ''} · ${when} · ${t('proj.files', { n: it.files || 0 })}`)),
+            h('div', { class: 'proj-actions' },
+              isCur ? null : h('button', { class: 'btn primary small', onclick: async () => { const d = await CC.projectStore.get(it.id); if (d) { A.switchTo(d); close(); } } }, t('proj.open')),
+              h('button', { class: 'icon-btn', title: t('proj.rename'), html: icon('edit', 15), onclick: () => CC.ui.prompt(t('proj.rename'), t('np.name'), it.name, async v => { if (!v) return; const d = isCur ? CC.project.data : await CC.projectStore.get(it.id); d.name = v; await CC.projectStore.put(d); if (isCur) CC.bus.emit('project:renamed'); fill(); }) }),
+              h('button', { class: 'icon-btn', title: t('proj.duplicate'), html: icon('copy', 15), onclick: async () => { const d = JSON.parse(JSON.stringify(isCur ? CC.project.data : await CC.projectStore.get(it.id))); d.id = CC.projectStore.newId(); d.name += ' (2)'; await CC.projectStore.put(d); fill(); } }),
+              isCur ? h('button', { class: 'icon-btn', title: t('menu.exportZip'), html: icon('download', 15), onclick: () => CC.exporter.exportDialog() }) : null,
+              isCur ? null : h('button', { class: 'icon-btn danger', title: t('proj.delete'), html: icon('trash', 15), onclick: () => CC.ui.confirm(t('proj.delete'), t('proj.deleteQ', { name: it.name }), async () => { await CC.projectStore.remove(it.id); fill(); }, true) })));
+          list.appendChild(row);
+        });
+      };
+      let close = () => {};
+      const dlg = CC.ui.dialog({
+        title: t('proj.title'), body: list, wide: true,
+        buttons: [{ label: t('menu.openZip'), onClick: () => { A.openZip(); } }, { label: t('menu.newProject'), onClick: () => { A.newProject(); } }, { label: 'OK', primary: true }]
+      });
+      if (dlg && dlg.close) close = dlg.close; else close = () => { const s = document.querySelector('.modal-scrim'); if (s) s.remove(); };
+      fill();
+    },
+
+    /** Znajdź w plikach (Ctrl+Shift+F). */
+    findInFiles(initial) {
+      const q = h('input', { class: 'field', value: initial || '', placeholder: t('find.find'), spellcheck: 'false' });
+      const cs = h('input', { type: 'checkbox' });
+      const res = h('div', { class: 'fif-results' });
+      const run = () => {
+        res.innerHTML = '';
+        const needle = q.value;
+        if (!needle) return;
+        let total = 0;
+        CC.project.paths().forEach(p => {
+          const text = CC.project.get(p);
+          if (typeof text !== 'string' || text.startsWith('data:')) return;
+          const lines = text.split('\n');
+          const hits = [];
+          lines.forEach((l, i) => {
+            const idx = cs.checked ? l.indexOf(needle) : l.toLowerCase().indexOf(needle.toLowerCase());
+            if (idx >= 0) hits.push({ line: i + 1, col: idx + 1, text: l });
+          });
+          if (!hits.length) return;
+          total += hits.length;
+          res.appendChild(h('div', { class: 'fif-file' }, h('b', null, CC.util.basename(p)), h('span', { class: 'dim' }, ' ' + p)));
+          hits.slice(0, 50).forEach(hh => {
+            const pre = CC.util.esc(hh.text.slice(Math.max(0, hh.col - 41), hh.col - 1));
+            const mid = CC.util.esc(hh.text.substr(hh.col - 1, needle.length));
+            const post = CC.util.esc(hh.text.slice(hh.col - 1 + needle.length, hh.col + 80));
+            const row = h('button', { class: 'fif-hit', html: `<span class="ln">${hh.line}</span><code>${pre.trimStart()}<mark>${mid}</mark>${post}</code>` });
+            row.addEventListener('click', () => { CC.tabs.goto(p, hh.line, hh.col); });
+            res.appendChild(row);
+          });
+        });
+        res.prepend(h('div', { class: 'dim fif-sum' }, t('find.inFilesCount', { n: total })));
+      };
+      q.addEventListener('input', CC.util.debounce(run, 200));
+      cs.addEventListener('change', run);
+      CC.ui.dialog({ title: t('find.inFiles'), wide: true, enterSubmits: false, body: h('div', { class: 'form' }, h('div', { class: 'form-row2' }, q, h('label', { class: 'check' }, cs, ' ', t('find.case'))), res), buttons: [{ label: 'OK', primary: true }] });
+      run();
     },
 
     projectSettings() {
@@ -269,7 +387,7 @@
     about() {
       const body = h('div', { class: 'about' },
         h('img', { src: 'assets/icons/logo.svg', width: 96, height: 96, alt: '' }),
-        h('h2', null, 'CappyCoder Android'),
+        h('h2', null, 'CappyCoder ', h('span', { class: 'brand-android' }, 'Android')),
         h('p', null, t('about.text')),
         h('p', { class: 'dim' }, `Kotlin ${CC.versions.kotlin} · AGP ${CC.versions.agp} · Gradle ${CC.versions.gradle} · API ${CC.versions.compileSdk}`),
         h('p', null, '© 2026 CappySoft.pl'));

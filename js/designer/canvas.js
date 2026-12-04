@@ -372,6 +372,11 @@
       CC.designer.drag = { type: 'node', uid: node.uid, offX: (e.clientX - r.left) / z, offY: (e.clientY - r.top) / z, w: r.width / z, h: r.height / z };
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', X().idOf(node) || node.tag);
+      // mały „duch” zamiast pełnego obrazu widoku (który zasłaniał miejsce upuszczenia)
+      const ghost = CC.util.h('div', { class: 'drag-ghost' }, X().idOf(node) || X().shortTag(node.tag));
+      document.body.appendChild(ghost);
+      try { e.dataTransfer.setDragImage(ghost, 10, 10); } catch (err) { /* */ }
+      setTimeout(() => ghost.remove(), 0);
       this.ed.select(node, { focus: false });
     }
 

@@ -19,12 +19,24 @@
   <link rel="stylesheet" href="css/emulator.css">
 </head>
 <body>
+  <noscript>
+    <h1>CappyCoder <span style="color:#3DDC84">Android</span></h1>
+    <p>CappyCoder Android to darmowe, działające w przeglądarce środowisko (IDE) do nauki tworzenia aplikacji na Androida w języku Kotlin,
+      wzorowane na Android Studio. Umożliwia wizualne projektowanie ekranów metodą przeciągnij-i-upuść (widoki XML, ConstraintLayout, Material 3),
+      edycję kodu Kotlin z podświetlaniem składni i podpowiedziami, uruchamianie aplikacji w wbudowanym emulatorze Androida
+      (z przeglądarką, ustawieniami, aparatem, czujnikami), podgląd na telefonie przez link lub kod QR oraz eksport projektu (ZIP z Gradle Wrapper)
+      do otwarcia w Android Studio. Interfejs: polski, angielski, niemiecki, hiszpański i ukraiński; motyw jasny i ciemny.</p>
+    <p>CappyCoder Android is a free in-browser IDE for learning Android app development in Kotlin, modelled on Android Studio:
+      drag-and-drop layout designer, Kotlin editor with completion, built-in Android emulator and export to Android Studio.
+      JavaScript is required to run the application.</p>
+    <p>© 2026 CappySoft.pl</p>
+  </noscript>
   <div id="ide" class="ide">
     <!-- Pasek tytułu: logo, menu, pasek narzędzi -->
     <header class="titlebar">
       <div class="brand">
         <img src="assets/icons/logo.svg" alt="" width="26" height="26">
-        <span class="app-name">CappyCoder <span class="app-name-accent">Android</span></span>
+        <span class="app-name">CappyCoder <span class="brand-android">Android</span></span>
       </div>
       <nav id="menubar" class="menubar" aria-label="Menu"></nav>
       <div id="mainToolbar" class="main-toolbar"></div>
@@ -119,15 +131,23 @@
   <script src="js/core/util.js"></script>
   <script src="js/i18n/pl.js"></script>
   <script src="js/i18n/en.js"></script>
+  <script src="js/i18n/de.js"></script>
+  <script src="js/i18n/es.js"></script>
+  <script src="js/i18n/uk.js"></script>
   <script src="js/core/i18n.js"></script>
   <script src="js/core/theme.js"></script>
   <script src="js/core/devices.js"></script>
+  <script src="js/core/qr.js"></script>
   <!-- Projekt -->
   <script src="js/project/zip.js"></script>
+  <script src="js/project/gradleWrapper.js"></script>
+  <script src="js/project/projectStore.js"></script>
+  <script src="js/project/templateSources.js"></script>
   <script src="js/project/templates.js"></script>
   <script src="js/project/project.js"></script>
   <script src="js/project/layoutXml.js"></script>
   <script src="js/project/lint.js"></script>
+  <script src="js/project/lintRules.js"></script>
   <script src="js/project/exporter.js"></script>
   <!-- Kontrolki -->
   <script src="js/widgets/renderer.js"></script>
@@ -142,8 +162,11 @@
   <script src="js/emulator/kotlinParser.js"></script>
   <script src="js/emulator/kotlinInterpreter.js"></script>
   <script src="js/emulator/kotlinStdlib.js"></script>
+  <script src="js/emulator/kotlinStdlibExtra.js"></script>
+  <script src="js/emulator/kotlinAsync.js"></script>
   <script src="js/emulator/androidRuntime.js"></script>
   <script src="js/emulator/emulator.js"></script>
+  <script src="js/emulator/systemApps.js"></script>
   <!-- Urządzenia / budowanie -->
   <script src="js/device/device.js"></script>
   <!-- Edytor wizualny -->
@@ -158,6 +181,7 @@
   <script src="js/ui/tabs.js"></script>
   <script src="js/ui/toolWindows.js"></script>
   <script src="js/ui/actions.js"></script>
+  <script src="js/ui/wings.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

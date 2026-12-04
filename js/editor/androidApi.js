@@ -191,7 +191,7 @@
   CC.androidApi = {
     API, GLOBALS, SNIPPETS, parseMember, membersOf,
     classNames() { return Object.keys(API).filter(k => !k.includes('.')); },
-    importOf(cls) { return API[cls] && API[cls].pkg && !/^kotlin/.test(API[cls].pkg) ? `${API[cls].pkg}.${cls}` : null },
+    importOf(cls) { return API[cls] && API[cls].pkg && !/^(kotlin|kotlin\.collections|kotlin\.text|kotlin\.ranges|kotlin\.sequences|kotlin\.io|java\.lang)$/.test(API[cls].pkg) ? `${API[cls].pkg}.${cls}` : null },
     has(cls) { return !!API[cls]; }
   };
 })();

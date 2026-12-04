@@ -13,7 +13,7 @@
   }
 
   /* ---------- Lekser ---------- */
-  const OPS = ['===', '!==', '?.', '?:', '!!', '::', '->', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '..',
+  const OPS = ['..<', '===', '!==', '?.', '?:', '!!', '::', '->', '==', '!=', '<=', '>=', '&&', '||', '++', '--', '+=', '-=', '*=', '/=', '%=', '..',
     '+', '-', '*', '/', '%', '=', '<', '>', '!', '.', ',', ':', ';', '(', ')', '[', ']', '{', '}', '?', '@', '_'];
 
   function lex(src) {
@@ -93,7 +93,7 @@
         if (/^0[xX]/.test(clean)) val = parseInt(clean.slice(2), 16);
         else if (/^0[bB]/.test(clean)) val = parseInt(clean.slice(2), 2);
         else { val = parseFloat(clean); isFloat = /[.eE]/.test(clean) || /[fFdD]/.test(suf); }
-        push('num', val, { float: isFloat });
+        push('num', val, { float: isFloat, long: !isFloat && (/[lL]/.test(suf) || val > 2147483647) });
         i += text.length + suf.length;
         continue;
       }
@@ -114,6 +114,7 @@
 
   /* ---------- Parser ---------- */
   const MODIFIERS = new Set(['private', 'public', 'protected', 'internal', 'override', 'open', 'abstract', 'final', 'lateinit', 'const', 'inline', 'suspend', 'data', 'sealed', 'inner', 'enum', 'operator', 'infix', 'tailrec', 'external', 'vararg', 'noinline', 'crossinline', 'reified', 'annotation', 'companion', 'value', 'actual', 'expect']);
+  const NOT_INFIX = new Set(['in', 'is', 'as', 'else', 'if', 'when', 'try', 'catch', 'finally', 'val', 'var', 'fun', 'class', 'object', 'return', 'throw', 'break', 'continue', 'for', 'while', 'do', 'get', 'set', 'by', 'where', 'import', 'package', 'override', 'private', 'public', 'protected', 'internal']);
   const INFIX_FUNS = new Set(['until', 'downTo', 'step', 'to', 'and', 'or', 'xor', 'shl', 'shr', 'ushr']);
 
   class Parser {
@@ -122,7 +123,7 @@
     peek(o = 0) { return this.toks[Math.min(this.p + o, this.toks.length - 1)]; }
     next() { return this.toks[this.p++]; }
     is(v, o = 0) { const t = this.peek(o); return (t.t === 'op' || t.t === 'id') && t.v === v; }
-    isOp(v) { const t = this.peek(); return t.t === 'op' && t.v === v; }
+    isOp(v, o = 0) { const t = this.peek(o); return t.t === 'op' && t.v === v; }
     skipNl() { while (this.peek().t === 'nl' || this.isOp(';')) this.p++; }
     /** Następny znaczący token (pomijając nowe linie) */
     peekSig() { let k = this.p; while (this.toks[k].t === 'nl') k++; return this.toks[k]; }
@@ -232,6 +233,7 @@
         this.eat(')');
       }
       let superName = null;
+      let superArgs = [];
       const supers = [];
       if (this.sigIsOp(':')) {
         this.skipNl(); this.eat(':'); this.skipNl();
@@ -239,19 +241,37 @@
           const sn = this.typeName();
           supers.push(sn);
           if (!superName) superName = sn;
-          if (this.isOp('(')) this.skipBalanced('(', ')');
+          if (this.isOp('(')) { const a = this.callArgs(); if (supers.length === 1) superArgs = a; }
           if (this.isOp(',')) { this.p++; this.skipNl(); continue; }
           break;
         }
       }
-      const body = this.sigIsOp('{') ? this.classBody() : { props: [], funs: [], inits: [], companion: null, classes: [] };
-      return { k: 'Class', kind, name, mods, superName, supers, ctorParams, ...body, line };
+      const isEnum = mods.has('enum');
+      const body = this.sigIsOp('{') ? this.classBody(isEnum) : { props: [], funs: [], inits: [], companion: null, classes: [], entries: [] };
+      return { k: 'Class', kind, name, mods, superName, supers, superArgs, ctorParams, ...body, line };
     }
 
-    classBody() {
+    classBody(isEnum) {
       this.eatSig('{');
-      const out = { props: [], funs: [], inits: [], companion: null, classes: [] };
+      const out = { props: [], funs: [], inits: [], companion: null, classes: [], entries: [] };
       this.skipNl();
+      if (isEnum) {
+        // wpisy enum: A, B("x"), C { override fun … } ;
+        while (this.peek().t === 'id' && !MODIFIERS.has(this.peek().v) && !['fun', 'val', 'var', 'init', 'companion'].includes(this.peek().v)) {
+          this.skipAnnotations();
+          const line = this.peek().line;
+          const name = this.ident();
+          const args = this.isOp('(') ? this.callArgs() : [];
+          let body = null;
+          if (this.isOp('{')) body = this.classBody(false);
+          out.entries.push({ name, args, body, line });
+          this.skipNl();
+          if (this.isOp(',')) { this.p++; this.skipNl(); continue; }
+          break;
+        }
+        if (this.isOp(';')) this.p++;
+        this.skipNl();
+      }
       while (!this.isOp('}')) {
         const mods = this.modifiers();
         if (this.is('val') || this.is('var')) out.props.push(this.propDecl(mods));
@@ -272,25 +292,46 @@
       const line = this.peek().line;
       if (this.isOp('<')) this.skipBalanced('<', '>');
       let name = this.ident();
-      // rozszerzenie: val String.x – pomiń odbiorcę
-      while (this.isOp('.')) { this.p++; name = this.ident(); }
+      let receiver = null;
+      // rozszerzenie: val String.x
+      for (;;) {
+        if (this.isOp('<') && receiver === null && /^[A-Z]/.test(name)) { this.skipBalanced('<', '>'); continue; }
+        if (this.isOp('?') && this.isOp('.', 1)) { this.p++; continue; }
+        if (this.isOp('.')) { this.p++; receiver = name; name = this.ident(); continue; }
+        break;
+      }
       let type = null;
       if (this.isOp(':')) { this.p++; type = this.typeName(); }
       let init = null, delegate = null;
       if (this.isOp('=')) { this.p++; this.skipNl(); init = this.expr(); }
       else if (this.is('by')) { this.p++; delegate = this.expr(); }
-      // getter/setter
-      let getter = null;
-      const save = this.p;
-      this.skipNl();
-      const mods2 = this.modifiers();
-      if (this.is('get') && this.peek(1).v === '(') {
-        this.p++; this.eat('('); this.eat(')');
-        if (this.isOp('=')) { this.p++; getter = { k: 'Block', body: [{ k: 'Return', value: this.expr() }] }; }
-        else getter = this.block();
-      } else this.p = save;
-      void mods2;
-      return { k: 'Prop', mutable: kw === 'var', name, type, init, delegate, getter, mods, line };
+      // getter/setter (w dowolnej kolejności)
+      let getter = null, setter = null;
+      for (let round = 0; round < 2; round++) {
+        const save = this.p;
+        this.skipNl();
+        this.modifiers();
+        if (this.is('get') && this.isOp('(', 1)) {
+          this.p++; this.eat('('); this.eat(')');
+          if (this.isOp(':')) { this.p++; this.skipType(); }
+          if (this.isOp('=')) { this.p++; this.skipNl(); getter = { k: 'Block', body: [{ k: 'Return', value: this.expr() }] }; }
+          else getter = this.block();
+        } else if (this.is('set') && this.isOp('(', 1)) {
+          this.p++; this.eat('(');
+          const pname = this.ident();
+          if (this.isOp(':')) { this.p++; this.skipType(); }
+          this.eat(')');
+          let body;
+          if (this.isOp('=')) { this.p++; this.skipNl(); body = { k: 'Block', body: [{ k: 'ExprStmt', expr: this.expr() }] }; }
+          else body = this.block();
+          setter = { param: pname, body };
+        } else if (this.is('private') || this.is('get') || this.is('set')) {
+          // "private set" bez ciała
+          if (this.is('set') || this.is('get')) { this.p++; continue; }
+          this.p = save; break;
+        } else { this.p = save; break; }
+      }
+      return { k: 'Prop', mutable: kw === 'var', name, type, init, delegate, getter, setter, receiver, mods, line };
     }
 
     funDecl(mods) {
@@ -298,8 +339,13 @@
       const line = this.peek().line;
       if (this.isOp('<')) this.skipBalanced('<', '>');
       let name = this.ident();
-      let receiver = null;
-      while (this.isOp('.')) { this.p++; receiver = name; name = this.ident(); }
+      let receiver = null, receiverNullable = false;
+      for (;;) {
+        if (this.isOp('<')) { this.skipBalanced('<', '>'); continue; }
+        if (this.isOp('?') && this.isOp('.', 1)) { this.p++; receiverNullable = true; continue; }
+        if (this.isOp('.')) { this.p++; receiver = receiver && !receiverNullable ? receiver : name; receiver = name; name = this.ident(); continue; }
+        break;
+      }
       const params = this.paramList();
       let ret = null;
       if (this.isOp(':')) { this.p++; ret = this.typeName(); }
@@ -308,7 +354,7 @@
       if (this.isOp('=')) { this.p++; this.skipNl(); body = { k: 'Block', body: [{ k: 'Return', value: this.expr(), line }] }; }
       else if (this.sigIsOp('{')) body = this.block();
       else body = { k: 'Block', body: [] };
-      return { k: 'Fun', name, params, body, mods, receiver, ret, line };
+      return { k: 'Fun', name, params, body, mods, receiver, receiverNullable, ret, line };
     }
 
     skipWhere() { if (this.is('where')) { while (!this.isOp('{') && !this.isOp('=')) this.p++; } }
@@ -318,13 +364,13 @@
       const params = [];
       this.skipNl();
       while (!this.isOp(')')) {
-        this.modifiers();
+        const pmods = this.modifiers();
         const pn = this.ident();
         let type = null;
         if (this.isOp(':')) { this.p++; type = this.typeName(); }
         let def = null;
         if (this.isOp('=')) { this.p++; def = this.expr(); }
-        params.push({ name: pn, type, def });
+        params.push({ name: pn, type, def, vararg: pmods.has('vararg') });
         this.skipNl();
         if (this.isOp(',')) { this.p++; this.skipNl(); }
       }
@@ -358,6 +404,13 @@
     statement() {
       const t = this.peek();
       const line = t.line;
+      // etykieta pętli: outer@ for (...)
+      if (t.t === 'id' && this.isOp('@', 1) && this.peek(2).t === 'id' && ['for', 'while', 'do'].includes(this.peek(2).v)) {
+        this.p += 2;
+        const st = this.statement();
+        st.label = t.v;
+        return st;
+      }
       const mods = this.modifiers();
       if (this.is('val') || this.is('var')) {
         if (this.isOp('(', 1)) { // destrukturyzacja val (a, b) = pair
@@ -387,8 +440,8 @@
         const value = (nt.t === 'nl' || nt.t === 'eof' || (nt.t === 'op' && (nt.v === '}' || nt.v === ';'))) ? null : this.expr();
         return { k: 'Return', value, line };
       }
-      if (this.is('break')) { this.p++; if (this.isOp('@')) { this.p++; this.ident(); } return { k: 'Break', line }; }
-      if (this.is('continue')) { this.p++; if (this.isOp('@')) { this.p++; this.ident(); } return { k: 'Continue', line }; }
+      if (this.is('break')) { this.p++; let label = null; if (this.isOp('@')) { this.p++; label = this.ident(); } return { k: 'Break', label, line }; }
+      if (this.is('continue')) { this.p++; let label = null; if (this.isOp('@')) { this.p++; label = this.ident(); } return { k: 'Continue', label, line }; }
       if (this.is('throw')) { this.p++; return { k: 'Throw', value: this.expr(), line }; }
 
       const e = this.expr();
@@ -465,7 +518,7 @@
       let left = this.range();
       for (;;) {
         const t = this.peek();
-        if (t.t === 'id' && INFIX_FUNS.has(t.v)) {
+        if (t.t === 'id' && (INFIX_FUNS.has(t.v) || this.genericInfix(t))) {
           this.p++; this.skipNl();
           const right = this.range();
           left = { k: 'Infix', name: t.v, left, right, line: t.line };
@@ -473,7 +526,15 @@
       }
     }
 
-    range() { return this.binLoop(this.additive, ['..'], false); }
+    /** Wywołanie infix funkcji użytkownika: a union b, 2 pow 3 */
+    genericInfix(t) {
+      if (NOT_INFIX.has(t.v)) return false;
+      const n = this.peek(1);
+      if (n.line !== t.line) return false;
+      return n.t === 'id' || n.t === 'num' || n.t === 'str' || n.t === 'char' || (n.t === 'op' && (n.v === '(' || n.v === '-' || n.v === '!'));
+    }
+
+    range() { return this.binLoop(this.additive, ['..', '..<'], false); }
     additive() { return this.binLoop(this.multiplicative, ['+', '-'], false); }
     multiplicative() { return this.binLoop(this.asExpr, ['*', '/', '%'], false); }
 
@@ -555,8 +616,9 @@
       while (!this.isOp(')')) {
         let name = null;
         if (this.peek().t === 'id' && this.isOp('=', 1) && !this.isOp('==', 1)) { name = this.ident(); this.p++; }
-        if (this.isOp('*')) this.p++; // spread
-        args.push({ name, value: this.expr() });
+        let spread = false;
+        if (this.isOp('*')) { this.p++; spread = true; }
+        args.push({ name, value: this.expr(), spread });
         this.skipNl();
         if (this.isOp(',')) { this.p++; this.skipNl(); } else if (!this.isOp(')')) { const t = this.peek(); throw new KSyntaxError(`Expecting ',' or ')' but found '${t.v ?? t.t}'`, t.line); }
       }
@@ -593,7 +655,7 @@
     primary() {
       const t = this.peek();
       const line = t.line;
-      if (t.t === 'num') { this.p++; return { k: 'Num', v: t.v, float: t.float, line }; }
+      if (t.t === 'num') { this.p++; return { k: 'Num', v: t.v, float: t.float, long: t.long, line }; }
       if (t.t === 'str') { this.p++; return { k: 'Str', parts: t.parts, line }; }
       if (t.t === 'char') { this.p++; return { k: 'Char', v: t.v, line }; }
       if (t.t === 'op' && t.v === '(') { this.p++; this.skipNl(); const e = this.expr(); this.skipNl(); this.eat(')'); return e; }

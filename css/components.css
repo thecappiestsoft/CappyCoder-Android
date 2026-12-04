@@ -174,3 +174,64 @@ html[data-theme="light"] .lv-W .log-msg { color: #8A6D00; }
 .dm-info { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .dm-info b { font-weight: 500; }
 .dm-info span { font-size: 12px; }
+
+/* Widok: ukrywanie elementów */
+body.no-toolbar .main-toolbar > *:not(.lang-switch):not(#btnTheme):not(.tb-flex):not(.tb-sep) { display: none; }
+body.focus-mode .toolstrip { opacity: .35; }
+body.focus-mode .toolstrip:hover { opacity: 1; }
+
+/* Formularze w dwóch kolumnach */
+.form-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+@media (max-width: 640px) { .form-row2 { grid-template-columns: 1fr; } }
+label.check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* Moje projekty */
+.proj-list { display: flex; flex-direction: column; gap: 4px; max-height: 60vh; overflow: auto; min-width: min(560px, 80vw); }
+.proj-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.proj-row.current { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.proj-ic { color: var(--accent); display: inline-flex; }
+.proj-meta { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.proj-meta span { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.proj-actions { display: flex; gap: 2px; align-items: center; }
+.icon-btn.danger:hover { color: var(--danger); }
+
+/* Znajdź w plikach */
+.fif-results { max-height: 55vh; overflow: auto; display: flex; flex-direction: column; min-width: min(640px, 80vw); }
+.fif-sum { padding: 4px 0 6px; font-size: 12px; }
+.fif-file { padding: 8px 2px 2px; font-size: 12.5px; }
+.fif-hit { display: flex; gap: 10px; align-items: baseline; text-align: left; border: 0; background: none; color: var(--text); padding: 3px 6px; border-radius: 4px; cursor: pointer; font: 12px var(--font-mono); }
+.fif-hit:hover { background: var(--bg-hover); }
+.fif-hit .ln { color: var(--muted); min-width: 34px; text-align: right; }
+.fif-hit code { white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.fif-hit mark { background: color-mix(in srgb, #F2C94C 55%, transparent); color: inherit; border-radius: 2px; }
+
+/* Jak zacząć */
+.onboarding { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; max-width: 620px; }
+.onboarding ol { text-align: left; display: flex; flex-direction: column; gap: 10px; padding-left: 22px; margin: 6px 0; }
+.onboarding li b { display: block; }
+.onboarding li span { color: var(--text-2); font-size: 13px; }
+.mini-btn.fix { margin-left: auto; color: var(--accent); }
+.cc-select.small { height: 24px; font-size: 12px; }
+.tpl-clicker span::before { content: "42 pkt"; display: block; color: #1D1B20; font-weight: 800; font-size: 13px; text-align: center; margin-bottom: 6px; }
+.tpl-clicker span::after { content: "KLIK!"; display: block; width: 46px; height: 46px; line-height: 46px; margin: 0 auto; background: #6750A4; color: #fff; border-radius: 50%; font-size: 9px; font-weight: 700; text-align: center; box-shadow: 0 3px 8px rgba(103, 80, 164, .45); }
+.tpl-calculator span { width: 64%; height: 80%; background:
+  linear-gradient(#1D1B20 0 0) 100% 6%/40% 8px no-repeat,
+  radial-gradient(circle, #E8DEF8 55%, transparent 58%) 0 100%/25% 22% repeat-x,
+  radial-gradient(circle, #E8DEF8 55%, transparent 58%) 0 72%/25% 22% repeat-x,
+  radial-gradient(circle, #D0BCFF 55%, transparent 58%) 0 44%/25% 22% repeat-x; }
+.tpl-todo span { width: 72%; height: 74%; background:
+  linear-gradient(#79747E 0 0) 0 0/100% 1px no-repeat, linear-gradient(#6750A4 0 0) 100% 4px/22% 12px no-repeat,
+  linear-gradient(#49454F 0 0) 0 30%/70% 4px no-repeat, linear-gradient(#ECE6F0 0 0) 0 30%/100% 1px no-repeat,
+  linear-gradient(#49454F 0 0) 0 52%/55% 4px no-repeat, linear-gradient(#49454F 0 0) 0 74%/80% 4px no-repeat, linear-gradient(#49454F 0 0) 0 96%/40% 4px no-repeat; }
+.tpl-quiz span { width: 72%; height: 74%; background:
+  linear-gradient(#1D1B20 0 0) 0 0/80% 6px no-repeat,
+  radial-gradient(circle, #6750A4 40%, transparent 45%) 0 30%/10px 10px no-repeat, linear-gradient(#79747E 0 0) 18px 32%/60% 3px no-repeat,
+  radial-gradient(circle, #79747E 40%, transparent 45%) 0 52%/10px 10px no-repeat, linear-gradient(#79747E 0 0) 18px 54%/50% 3px no-repeat,
+  radial-gradient(circle, #79747E 40%, transparent 45%) 0 74%/10px 10px no-repeat, linear-gradient(#79747E 0 0) 18px 76%/65% 3px no-repeat,
+  linear-gradient(#6750A4 0 0) 0 100%/100% 12px no-repeat; }
+.lang-more { font-size: 10px; padding: 0 6px !important; }
+
+/* Nazwa: „CappyCoder Android” – słowo Android w zieleni Androida */
+.brand-android { color: #3DDC84; }
+html[data-theme="light"] .brand-android { color: #0F9D58; }
+.brand-title { margin: 4px 0 0; font-size: 22px; }

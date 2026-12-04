@@ -178,7 +178,10 @@
       for (const n of names) {
         const [name, args] = Array.isArray(n) ? n : [n, []];
         if (!this.running || !act.obj) return;
-        if (this.interp.findFun(act.cls, name, args.length)) this.guard(() => this.interp.callMethod(act.obj, name, args));
+        if (this.interp.findFun(act.cls, name, args.length)) this.guard(() => {
+          this.interp.callMethod(act.obj, name, args);
+          if (name === 'onCreate' && !act.obj.superOnCreateCalled) throw new KException('SuperNotCalledException', `Activity {${this.pkg}/${this.pkg}.${act.name}} did not call through to super.onCreate()`, (this.interp.findFun(act.cls, 'onCreate', 1) || {}).line);
+        });
       }
     }
 
@@ -283,7 +286,16 @@
       if (!this.globalsCache) this.globalsCache = this.makeGlobals();
       if (name in this.globalsCache) return this.globalsCache[name];
       if (/^[A-Z]\w*Binding$/.test(name)) return this.bindingClass(name);
+      const x = K.stdlibExtra && K.stdlibExtra.global(name, interp, this);
+      if (x !== undefined) return x;
       return NF;
+    }
+
+    /** by viewModels() – jedna instancja ViewModel na klasę (przetrwa obrót ekranu jak w Androidzie). */
+    viewModel(cls, interp) {
+      if (!this.viewModels) this.viewModels = new Map();
+      if (!this.viewModels.has(cls.name)) this.viewModels.set(cls.name, interp.instantiate(cls, [], this.classHost ? (o => this.classHost(cls, [], o, interp)) : null));
+      return this.viewModels.get(cls.name);
     }
 
     builtinMember(obj, name, interp, line) { return K.stdlib.member(obj, name, interp, line); }
@@ -315,7 +327,7 @@
         case 'Date': return { time: Date.now(), kGet: n => (n === 'time' ? Date.now() : NF), kToString: () => new Date().toString() };
         case 'Runnable': case 'OnClickListener': return args[0];
         case 'enableEdgeToEdge': return undefined;
-        case 'delay': throw new KException('UnsupportedOperationException', 'delay() (coroutines) is not supported in the simulator – use Handler.postDelayed or CountDownTimer', line);
+        case 'delay': throw new KException('IllegalStateException', 'Suspend function \'delay\' should be called only from a coroutine or another suspend function (use lifecycleScope.launch { ... })', line);
       }
       // Widoki tworzone w kodzie: TextView(this)
       const tags = ['TextView', 'Button', 'EditText', 'ImageView', 'CheckBox', 'RadioButton', 'Switch', 'LinearLayout', 'FrameLayout', 'ProgressBar', 'SeekBar', 'ImageButton', 'Space', 'View', 'MaterialButton', 'Chip', 'CardView', 'MaterialCardView', 'RatingBar', 'ToggleButton', 'Spinner', 'ScrollView'];
@@ -353,7 +365,8 @@
       const R = {
         kGet: type => ({ kGet: name => new RRef(type, name), kType: 'R.' + type })
       };
-      const androidR = { kGet: n => (n === 'R' ? { kGet: type => ({ kGet: name => new RRef(type, name, true) }) } : NF) };
+      const androidPkg = () => (K.stdlibExtra ? K.stdlibExtra.pkg(rt, rt.interp, 'android') : null);
+      const androidR = { kGet: n => (n === 'R' ? { kGet: type => ({ kGet: name => new RRef(type, name, true) }) } : androidPkg() ? androidPkg().kGet(n) : NF), kCall: (n, a) => (androidPkg() ? androidPkg().kCall(n, a) : NF) };
       const COLORS = { RED: '#F44336', GREEN: '#4CAF50', BLUE: '#2196F3', BLACK: '#000000', WHITE: '#FFFFFF', GRAY: '#888888', DKGRAY: '#444444', LTGRAY: '#CCCCCC', YELLOW: '#FFEB3B', CYAN: '#00BCD4', MAGENTA: '#E91E63', TRANSPARENT: 'transparent' };
       const toastObj = constants({ LENGTH_SHORT: 0, LENGTH_LONG: 1 }, {
         makeText: (ctx, text, dur) => {
@@ -440,7 +453,11 @@
       const insetsType = { kGet: n => (n === 'Type' ? constants({}, { systemBars: () => 0, ime: () => 1, statusBars: () => 2, navigationBars: () => 3 }) : NF) };
       const clipData = constants({}, { newPlainText: (label, text) => ({ text: kStr(text) }) });
       const locale = constants({ ROOT: 'root', US: 'en-US', ENGLISH: 'en' }, { getDefault: () => ({ kToString: () => CC.i18n.lang === 'pl' ? 'pl_PL' : 'en_US', kGet: n => (n === 'language' ? CC.i18n.lang : NF) }) });
-      const lifecycleScope = { kGet: () => NF, kCall: (n, args) => (n === 'launch' ? (rt.guard(() => rt.interp.callFn(args[args.length - 1], [])), dummy('Job')) : NF) };
+      const lifecycleScope = {
+        kType: 'LifecycleCoroutineScope',
+        kGet: n => K.async.coroutineScope(rt.interp, 'lifecycleScope', rt.top(), null).kGet(n),
+        kCall: (n, args) => K.async.coroutineScope(rt.interp, 'lifecycleScope', rt.top(), null).kCall(n, args)
+      };
 
       return {
         R, android: androidR, Toast: toastObj, Log: logObj, View: view, Color: color, Intent: intentStatics, Uri: uri,
@@ -639,7 +656,9 @@
         case 'onBackPressedDispatcher': return {
           kCall: (m, a) => { if (m === 'addCallback') { const cb = a[a.length - 1]; act.backCallbacks.push(isFn(cb) ? { fn: cb } : { fn: cb, get enabled() { return !(cb.host && (cb.host.enabled === false || cb.host.removed)); } }); return undefined; } if (m === 'onBackPressed') { rt.back(); return undefined; } return NF; }
         };
-        case 'lifecycleScope': return rt.makeGlobals().lifecycleScope;
+        case 'lifecycleScope': return K.async.coroutineScope(rt.interp, 'lifecycleScope', act, null);
+        case 'MODE_PRIVATE': return 0;
+        case 'MODE_APPEND': return 32768;
         case 'contentResolver': case 'lifecycle': case 'savedStateRegistry': return dummy(n);
       }
       return NF;
@@ -894,7 +913,7 @@
         case 'isChecked': if (cc.setChecked) cc.setChecked(!!v, false); return true;
         case 'progress': case 'value': if (cc.setProgress) cc.setProgress(num(v)); return true;
         case 'rating': if (cc.setRating) cc.setRating(num(v)); return true;
-        case 'max': case 'valueTo': return true;
+        case 'max': case 'valueTo': if (cc.setMax) cc.setMax(num(v)); return true;
         case 'tag': el.ccTag = v; return true;
         case 'alpha': el.style.opacity = num(v); return true;
         case 'rotation': this.tf.rot = num(v); this.applyTransform(); return true;

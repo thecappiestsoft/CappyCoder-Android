@@ -1,23 +1,41 @@
 /* editor.css – edytor kodu, podświetlanie składni, okno podpowiedzi */
 .ce { position: relative; flex: 1; display: flex; min-height: 0; background: var(--editor-bg); overflow: hidden; }
 .ce-gutter { flex: 0 0 auto; width: 52px; background: var(--editor-gutter); overflow: hidden; position: relative; border-right: 1px solid var(--border); }
-.ce-lines { padding: 6px 0; font: 13px/20px var(--font-mono); color: var(--editor-ln); text-align: right; will-change: transform; }
-.ce-ln { padding-right: 12px; height: 20px; position: relative; }
+.ce-lines { padding: 6px 0; font: var(--ce-fs, 13px)/var(--ce-lh, 20px) var(--font-mono); color: var(--editor-ln); text-align: right; will-change: transform; }
+.ce-ln { padding-right: 12px; height: var(--ce-lh, 20px); position: relative; }
 .ce-ln.cur { color: var(--text-2); }
 .ce-ln.err::before, .ce-ln.warn::before { content: ""; position: absolute; left: 6px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
 .ce-ln.warn::before { background: var(--warning); border-radius: 1px; transform: rotate(45deg); }
 .ce-body { position: relative; flex: 1; min-width: 0; overflow: hidden; }
 .ce-hl, .ce-input {
-  margin: 0; padding: 6px 12px 40px; font: 13px/20px var(--font-mono); tab-size: 4; white-space: pre; letter-spacing: 0; word-spacing: 0; font-variant-ligatures: none;
+  margin: 0; padding: 6px 12px 40px; font: var(--ce-fs, 13px)/var(--ce-lh, 20px) var(--font-mono); tab-size: 4; white-space: pre; letter-spacing: 0; word-spacing: 0; font-variant-ligatures: none;
 }
 .ce-hl { position: absolute; top: 0; left: 0; min-width: 100%; color: var(--text); pointer-events: none; will-change: transform; }
 .ce-input {
   position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; background: transparent; color: transparent; caret-color: var(--text);
   overflow: auto; z-index: 1;
 }
-.ce-input::selection { background: var(--sel); color: transparent; }
+.ce-input::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: transparent; }
+.ce-input.link-mode { cursor: pointer; }
 .ce-curline { position: absolute; left: 0; right: 0; background: var(--editor-curline); pointer-events: none; }
-.ce-probe { position: absolute; visibility: hidden; font: 13px var(--font-mono); white-space: pre; }
+.ce-probe { position: absolute; visibility: hidden; font: var(--ce-fs, 13px) var(--font-mono); white-space: pre; }
+.ce-ghost { position: absolute; z-index: 2; pointer-events: none; white-space: pre; font: var(--ce-fs, 13px)/var(--ce-lh, 20px) var(--font-mono); color: var(--muted); opacity: .75; font-style: italic; }
+.ce-ghost::after { content: ' Tab'; font: 600 9px var(--font-ui); font-style: normal; padding: 1px 4px; margin-left: 6px; border-radius: 3px; background: var(--bg-hover); color: var(--text-2); vertical-align: 2px; }
+.ce-marks { position: absolute; top: 0; left: 0; pointer-events: none; will-change: transform; }
+.ce-marks span { position: absolute; background: color-mix(in srgb, #F2C94C 45%, transparent); border-radius: 2px; }
+.ce-find { position: absolute; top: 6px; right: 18px; z-index: 25; background: var(--popup-bg); border: 1px solid var(--border-strong); border-radius: 8px; box-shadow: var(--shadow); padding: 5px; display: flex; flex-direction: column; gap: 4px; font: 12px var(--font-ui); }
+.ce-f-row { display: flex; align-items: center; gap: 3px; }
+.ce-f-rep { display: none; }
+.ce-find.with-replace .ce-f-rep { display: flex; }
+.ce-f-in { width: 200px; height: 24px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); padding: 0 6px; font: 12px var(--font-mono); outline: none; }
+.ce-f-in:focus { border-color: var(--accent); }
+.ce-f-tog, .ce-f-btn { height: 24px; min-width: 24px; border: 0; border-radius: 4px; background: none; color: var(--text-2); cursor: pointer; font: 600 11px var(--font-mono); display: inline-grid; place-items: center; }
+.ce-f-tog:hover, .ce-f-btn:hover { background: var(--bg-hover); }
+.ce-f-tog.on { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.ce-f-count { min-width: 56px; text-align: center; color: var(--muted); font-size: 11px; }
+.ce-f-count.none { color: var(--danger); }
+.ce-f-text { height: 24px; border: 1px solid var(--border); border-radius: 4px; background: var(--bg); color: var(--text); padding: 0 8px; cursor: pointer; font: 12px var(--font-ui); }
+.ce-f-text:hover { background: var(--bg-hover); }
 
 .ce-popup {
   position: absolute; z-index: 30; width: 440px; max-width: calc(100% - 8px); max-height: 260px; overflow: auto; background: var(--popup-bg);

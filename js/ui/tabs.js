@@ -14,6 +14,12 @@
     init(bar, host) {
       T.bar = bar;
       T.host = host;
+      // kółko myszy przewija karty w poziomie
+      bar.addEventListener('wheel', e => {
+        if (bar.scrollWidth <= bar.clientWidth) return;
+        e.preventDefault();
+        bar.scrollLeft += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      }, { passive: false });
       CC.bus.on('file:changed', e => {
         const tab = T.list.find(x => x.path === e.path);
         if (tab && tab.code && e.source !== 'editor:' + e.path) tab.code.setValue(CC.project.get(e.path) || '', true);

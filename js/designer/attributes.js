@@ -14,6 +14,7 @@
       this.host = host;
       this.ed = editor;
       this.open = CC.util.store.get('cc.attrs.open', { declared: true, layout: true, common: true, all: false });
+      this.tab = CC.util.store.get('cc.attrs.tab', 'basic');
       this.filter = '';
       this.render();
     }
@@ -48,52 +49,83 @@
         h('span', { class: 'attr-tag' }, short),
         h('label', { class: 'attr-id' }, h('span', null, 'id'), idInput)));
 
-      // Zadeklarowane atrybuty
-      this.section(scroll, 'declared', t('le.declared'), body => {
-        Object.keys(node.attrs).filter(k => k !== 'android:id').sort().forEach(k => body.appendChild(this.row(node, k, true)));
-        const add = h('input', { class: 'attr-input', placeholder: t('le.addAttr'), list: 'cc-all-attrs' });
-        add.addEventListener('change', () => {
-          const name = add.value.trim();
-          if (!name) return;
-          if (node.attrs[name] == null) node.attrs[name] = '';
-          this.render();
-          this.focusAttr(name);
-        });
-        body.appendChild(h('div', { class: 'attr-row add' }, h('span', { class: 'attr-name' }, '+'), add));
+      // Zakładki grup – zamiast jednej długiej listy (mniej danych naraz)
+      const textual = /Text|Button|Chip|CheckBox|Radio|Switch|Toggle|EditText|Spinner/.test(short) || 'android:text' in node.attrs;
+      const image = /Image|FloatingActionButton/.test(short);
+      const groups = [
+        ['basic', t('attr.g.basic')],
+        ['layout', t('attr.g.layout')],
+        textual ? ['text', t('attr.g.text')] : null,
+        ['look', t('attr.g.look')],
+        ['behavior', t('attr.g.behavior')],
+        ['declared', t('attr.g.declared') + ` (${Object.keys(node.attrs).filter(k => k !== 'android:id').length})`],
+        ['all', t('attr.g.all')]
+      ].filter(Boolean);
+      if (!groups.some(g => g[0] === this.tab)) this.tab = 'basic';
+      const tabs = h('div', { class: 'attr-tabs', role: 'tablist' });
+      groups.forEach(([id, label]) => {
+        const b = h('button', { class: 'attr-tab' + (this.tab === id ? ' on' : ''), role: 'tab', 'aria-selected': String(this.tab === id) }, label);
+        b.addEventListener('click', () => { this.tab = id; CC.util.store.set('cc.attrs.tab', id); this.render(); });
+        tabs.appendChild(b);
       });
-
-      // Układ
-      if (node !== ed.root || true) this.section(scroll, 'layout', t('le.layout'), body => {
-        body.appendChild(this.row(node, 'android:layout_width'));
-        body.appendChild(this.row(node, 'android:layout_height'));
-        if (kind === 'constraint') body.appendChild(this.constraintWidget(node, parent));
-        if (kind === 'linear-v' || kind === 'linear-h') { body.appendChild(this.row(node, 'android:layout_weight')); body.appendChild(this.row(node, 'android:layout_gravity')); }
-        if (kind === 'frame' || kind === 'scroll-v') body.appendChild(this.row(node, 'android:layout_gravity'));
-        if (kind === 'relative') ['android:layout_alignParentTop', 'android:layout_alignParentBottom', 'android:layout_alignParentStart', 'android:layout_alignParentEnd', 'android:layout_centerInParent', 'android:layout_below', 'android:layout_toEndOf'].forEach(a => body.appendChild(this.row(node, a)));
-        if (kind === 'grid') ['android:layout_columnSpan', 'android:layout_rowSpan', 'android:layout_columnWeight'].forEach(a => body.appendChild(this.row(node, a)));
-        if (node !== ed.root) body.appendChild(this.marginBox(node));
-        body.appendChild(this.row(node, 'android:padding'));
-        body.appendChild(this.row(node, 'android:visibility'));
-      });
-
-      // Common
+      scroll.appendChild(tabs);
+      const body = h('div', { class: 'attr-group' });
+      scroll.appendChild(body);
+      const rows = list => list.forEach(a => body.appendChild(this.row(node, a)));
       const common = CC.widgets.COMMON[short] || ['android:background', 'android:alpha', 'android:contentDescription'];
-      this.section(scroll, 'common', t('le.common'), body => {
-        common.forEach(a => body.appendChild(this.row(node, a)));
-      });
-
-      // Wszystkie
-      this.section(scroll, 'all', t('le.allAttrs'), body => {
-        const f = h('input', { class: 'search-input', type: 'search', placeholder: t('le.filterAttrs'), value: this.filter });
-        const list = h('div');
-        const fill = () => {
-          list.innerHTML = '';
-          CC.widgets.ALL_ATTRS.filter(a => !this.filter || a.toLowerCase().includes(this.filter)).slice(0, 120).forEach(a => list.appendChild(this.row(node, a)));
-        };
-        f.addEventListener('input', () => { this.filter = f.value.toLowerCase(); fill(); });
-        body.append(f, list);
-        fill();
-      });
+      const TEXT = ['android:text', 'android:hint', 'android:textSize', 'android:textColor', 'android:textStyle', 'android:textAlignment', 'android:gravity', 'android:fontFamily', 'android:maxLines', 'android:ellipsize', 'android:inputType', 'android:textAllCaps', 'android:letterSpacing', 'android:lineSpacingExtra'];
+      const LOOK = [image ? 'android:src' : null, image ? 'android:scaleType' : null, image ? 'app:tint' : null, 'android:background', 'android:backgroundTint', 'android:alpha', 'android:elevation', 'android:padding', /Button|Card|Chip/.test(short) ? 'app:cornerRadius' : null, /Card/.test(short) ? 'app:cardCornerRadius' : null, /Card/.test(short) ? 'app:cardBackgroundColor' : null, /Button|Chip/.test(short) ? 'app:icon' : null, /Button/.test(short) ? 'app:strokeColor' : null, 'android:rotation'].filter(Boolean);
+      const BEHAV = ['android:visibility', 'android:enabled', 'android:clickable', 'android:focusable', /Check|Radio|Switch|Toggle/.test(short) ? 'android:checked' : null, /Spinner|ListView/.test(short) ? 'android:entries' : null, /Progress|Seek/.test(short) ? 'android:max' : null, /Progress|Seek/.test(short) ? 'android:progress' : null, /Progress/.test(short) ? 'android:indeterminate' : null, 'android:contentDescription', 'android:tooltipText', 'android:onClick'].filter(Boolean);
+      switch (this.tab) {
+        case 'basic': {
+          rows(['android:layout_width', 'android:layout_height']);
+          rows(common.filter(a => !/layout_(width|height)/.test(a)).slice(0, 7));
+          body.appendChild(h('p', { class: 'attr-hint' }, t('attr.hintTabs')));
+          break;
+        }
+        case 'layout':
+          rows(['android:layout_width', 'android:layout_height']);
+          if (kind === 'constraint') body.appendChild(this.constraintWidget(node, parent));
+          if (kind === 'linear-v' || kind === 'linear-h') rows(['android:layout_weight', 'android:layout_gravity']);
+          if (kind === 'frame' || kind === 'scroll-v') rows(['android:layout_gravity']);
+          if (kind === 'relative') rows(['android:layout_alignParentTop', 'android:layout_alignParentBottom', 'android:layout_alignParentStart', 'android:layout_alignParentEnd', 'android:layout_centerInParent', 'android:layout_below', 'android:layout_toEndOf']);
+          if (kind === 'grid') rows(['android:layout_columnSpan', 'android:layout_rowSpan', 'android:layout_columnWeight']);
+          if (/LinearLayout/.test(short)) rows(['android:orientation', 'android:gravity']);
+          if (node !== ed.root) body.appendChild(this.marginBox(node));
+          rows(['android:padding']);
+          break;
+        case 'text': rows(TEXT); break;
+        case 'look': rows(LOOK); break;
+        case 'behavior': rows(BEHAV); break;
+        case 'declared': {
+          Object.keys(node.attrs).filter(k => k !== 'android:id').sort().forEach(k => body.appendChild(this.row(node, k, true)));
+          const add = h('input', { class: 'attr-input', placeholder: t('le.addAttr'), list: 'cc-all-attrs' });
+          add.addEventListener('change', () => {
+            const name = add.value.trim();
+            if (!name) return;
+            if (node.attrs[name] == null) node.attrs[name] = '';
+            this.render();
+            this.focusAttr(name);
+          });
+          body.appendChild(h('div', { class: 'attr-row add' }, h('span', { class: 'attr-name' }, '+'), add));
+          break;
+        }
+        case 'all': {
+          const f = h('input', { class: 'search-input', type: 'search', placeholder: t('le.filterAttrs'), value: this.filter });
+          const list = h('div');
+          const fill = () => {
+            list.innerHTML = '';
+            const found = CC.widgets.ALL_ATTRS.filter(a => !this.filter || a.toLowerCase().includes(this.filter));
+            found.slice(0, 60).forEach(a => list.appendChild(this.row(node, a)));
+            if (found.length > 60) list.appendChild(h('p', { class: 'attr-hint' }, t('attr.more', { n: found.length - 60 })));
+          };
+          f.addEventListener('input', () => { this.filter = f.value.toLowerCase(); fill(); });
+          body.append(f, list);
+          fill();
+          if (this.filter) setTimeout(() => { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }, 0);
+          break;
+        }
+      }
 
       if (!document.getElementById('cc-all-attrs')) {
         const dl = h('datalist', { id: 'cc-all-attrs' });

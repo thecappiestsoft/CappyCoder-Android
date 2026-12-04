@@ -71,8 +71,10 @@
       const url = `${base}#run=${code}`;
       const local = location.protocol === 'file:' || /^(localhost|127\.)/.test(location.hostname);
       const input = h('textarea', { class: 'link-box', readonly: true, rows: 3 }, url);
+      const qr = url.length <= 2900 && CC.qr ? CC.qr.svg(url, 240) : null;
       const body = h('div', { class: 'dlg-rich' },
         h('p', null, t('dev.linkInfo')),
+        qr ? h('div', { class: 'qr-box' }, h('div', { html: qr }), h('p', { class: 'hint' }, t('dev.qrHint'))) : h('p', { class: 'hint' }, t('dev.qrTooLong', { n: url.length })),
         input,
         url.length > 8000 ? h('p', { class: 'warn' }, t('dev.linkLong')) : null,
         local ? h('p', { class: 'warn' }, t('dev.linkLocal')) : null,
@@ -130,7 +132,7 @@
       CC.ui.dialog({
         title: t('build.apkTitle'), body, wide: true,
         buttons: [
-          { label: t('build.exportZip'), primary: true, onClick: () => CC.exporter.exportZip() },
+          { label: t('build.exportZip'), primary: true, onClick: () => CC.exporter.exportDialog(), keepOpen: true },
           { label: t('dialog.close') }
         ]
       });

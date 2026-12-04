@@ -12,5 +12,8 @@
     { id: 'fold', name: 'Pixel Fold (inner)', w: 673, h: 841, radius: 24, api: 35 },
     { id: 'tablet', name: 'Medium Tablet', w: 1280, h: 800, radius: 24, api: 35 }
   ];
+  // urządzenia utworzone przez użytkownika (Device Manager → Utwórz urządzenie)
+  try { (JSON.parse(localStorage.getItem('cc.customDevices') || '[]') || []).forEach(d => CC.DEVICES.push(Object.assign({ custom: true }, d))); } catch (e) { /* */ }
   CC.deviceById = id => CC.DEVICES.find(d => d.id === id) || CC.DEVICES[0];
+  CC.saveCustomDevices = () => { try { localStorage.setItem('cc.customDevices', JSON.stringify(CC.DEVICES.filter(d => d.custom))); } catch (e) { /* */ } };
 })();

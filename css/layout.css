@@ -30,7 +30,6 @@ html[data-theme="dark"] .titlebar { background: #2B2D30; }
 .brand { display: flex; align-items: center; gap: 8px; padding-right: 6px; white-space: nowrap; }
 .brand img { border-radius: 6px; }
 .app-name { font-weight: 600; font-size: 13px; }
-.app-name-accent { color: #3DDC84; }
 .menubar { display: flex; gap: 0; }
 .menu-btn {
   background: none; border: 0; color: var(--text); font: inherit; padding: 5px 9px; border-radius: var(--radius-sm); cursor: pointer;
@@ -69,11 +68,20 @@ html[data-theme="dark"] .titlebar { background: #2B2D30; }
 .resizer.v::after { content: ""; position: absolute; inset: 0 -3px; }
 .resizer.h { height: 1px; cursor: row-resize; }
 .resizer.h::after { content: ""; position: absolute; inset: -3px 0; }
-.left-panel.hidden + .resizer { display: none; }
 .bottom-panel.hidden { display: none; }
-#bottomPanel.hidden ~ * {}
-.center:has(.bottom-panel.hidden) .resizer.h { display: none; }
-.workspace:has(.right-panel.hidden) #rightResizer { display: none; }
+.left-panel.hidden + .resizer, .center:has(.bottom-panel.hidden) .resizer.h, .workspace:has(.right-panel.hidden) #rightResizer { cursor: default; }
+.left-panel.hidden + .resizer::after, .center:has(.bottom-panel.hidden) .resizer.h::after, .workspace:has(.right-panel.hidden) #rightResizer::after { display: none; }
+.editor-area { min-height: 140px; }
+
+/* Skrzydełka (wings.js) */
+.wing { position: absolute; z-index: 5; display: grid; place-items: center; padding: 0; border: 1px solid var(--border-strong); background: var(--bg-2); color: var(--text-2); cursor: pointer; opacity: .55; transition: opacity .15s, background .15s, color .15s; }
+.wing:hover, .wing.closed { opacity: 1; }
+.wing:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.resizer.v .wing { top: 50%; width: 14px; height: 44px; margin-top: -22px; }
+.resizer.v .wing-left { left: 0; border-radius: 0 8px 8px 0; border-left: 0; }
+.resizer.v .wing-right { right: 0; border-radius: 8px 0 0 8px; border-right: 0; }
+.resizer.h .wing { left: 50%; height: 14px; width: 56px; margin-left: -28px; bottom: 0; border-radius: 8px 8px 0 0; border-bottom: 0; }
+.wing.closed { background: var(--bg-3, var(--bg-2)); color: var(--accent); }
 
 .pane-tabs { display: flex; gap: 2px; padding: 4px 6px 0; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
 .pane-tab {
@@ -131,9 +139,19 @@ body.phone-mode .ide { display: none; }
   .right-panel { width: 340px; }
   .left-panel { width: 210px; }
 }
+.menu-burger { display: none; }
 @media (max-width: 820px) {
-  .menubar { display: none; }
-  .left-panel, #leftResizer { display: none; }
+  .menubar .menu-btn { display: none; }
+  .menubar .menu-burger { display: inline-flex; }
+  .workspace { position: relative; }
+  .left-panel { position: absolute; left: 40px; top: 0; bottom: 0; z-index: 30; width: min(280px, calc(100vw - 60px)) !important; box-shadow: var(--shadow); }
+  #leftResizer { position: absolute; left: 40px; top: 0; bottom: 0; }
   .right-panel { width: 300px; }
+}
+@media (max-width: 700px) {
+  .main-toolbar { overflow-x: auto; scrollbar-width: none; }
+  .right-panel { position: absolute; right: 40px; top: 0; bottom: 0; z-index: 30; width: min(360px, calc(100vw - 60px)) !important; box-shadow: var(--shadow); }
+  .workspace { position: relative; }
+  .main-toolbar .proj-chip, .main-toolbar .app-chip { display: none; }
   .app-name { display: none; }
 }

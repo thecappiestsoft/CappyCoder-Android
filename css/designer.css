@@ -146,3 +146,20 @@
   .pal-groups { display: none; }
   .le-right { width: 210px; }
 }
+
+/* Grupy atrybutów (zakładki) */
+.attr-tabs { display: flex; flex-wrap: wrap; gap: 3px; padding: 6px 8px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--panel-bg, var(--bg)); z-index: 2; }
+.attr-tab { border: 1px solid var(--border); background: none; color: var(--text-2); border-radius: 12px; padding: 2px 9px; font: 11.5px var(--font-ui); cursor: pointer; white-space: nowrap; }
+.attr-tab:hover { background: var(--bg-hover); color: var(--text); }
+.attr-tab.on { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.attr-group { padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 3px; }
+.attr-hint { margin: 8px 2px 0; font-size: 11px; color: var(--muted); line-height: 1.4; }
+
+/* Skrzydełka edytora układu */
+.le-wing { flex: 0 0 0; width: 0; position: relative; z-index: 6; }
+.le-wing .wing { top: 50%; width: 14px; height: 44px; margin-top: -22px; }
+.le-wing.left .wing { left: 0; border-radius: 0 8px 8px 0; border-left: 0; }
+.le-wing.right .wing { right: 0; border-radius: 8px 0 0 8px; border-right: 0; }
+.le-main.no-left .le-left, .le-main.no-right .le-right { display: none; }
+.le-palette { min-height: 90px; }
+.le-tree { min-height: 70px; }

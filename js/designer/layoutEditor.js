@@ -67,6 +67,7 @@
       this.tree = new CC.designer.ComponentTree(this.treeHost, this);
       this.attrs = new CC.designer.Attributes(this.right, this);
       this.canvas = new CC.designer.Canvas(this.canvasHost, this);
+      if (CC.wings) CC.wings.designer(this);
       this.buildToolbar();
       this.applyMode();
       // skróty projektanta działają, gdy ta karta jest aktywna (także po użyciu menu)
