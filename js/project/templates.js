@@ -6,26 +6,24 @@
   'use strict';
   const CC = window.CC;
 
-  const V = CC.versions = {
-    agp: '8.7.3',
-    kotlin: '2.0.21',
-    gradle: '8.9',
-    compileSdk: 35,
-    targetSdk: 35,
-    coreKtx: '1.15.0',
-    appcompat: '1.7.0',
-    material: '1.12.0',
-    constraint: '2.2.0',
-    activity: '1.9.3',
-    junit: '4.13.2',
-    androidxJunit: '1.2.1',
-    espresso: '3.6.1'
+  /*
+   * Profile zgodności – wybierane przy eksporcie (Android Studio sprawdza wersję wtyczki AGP):
+   *  modern – Android Studio Ladybug 2024.2 i nowsze (domyślny, sprawdzony w Android Studio),
+   *  newest – Android Studio Narwhal 2025.1 i nowsze (API 36, Kotlin 2.2, Gradle 8.14),
+   *  legacy – Android Studio Hedgehog 2023.1 – Koala 2024.1 (AGP 8.2, JDK 17).
+   */
+  const PROFILES = CC.profiles = {
+    legacy: { id: 'legacy', agp: '8.2.2', kotlin: '1.9.22', gradle: '8.2.1', compileSdk: 34, targetSdk: 34, coreKtx: '1.12.0', appcompat: '1.6.1', material: '1.11.0', constraint: '2.1.4', activity: '1.8.2', junit: '4.13.2', androidxJunit: '1.1.5', espresso: '3.5.1', kotlinDsl: 'options', studio: 'Hedgehog 2023.1 – Koala 2024.1' },
+    modern: { id: 'modern', agp: '8.7.3', kotlin: '2.0.21', gradle: '8.9', compileSdk: 35, targetSdk: 35, coreKtx: '1.15.0', appcompat: '1.7.0', material: '1.12.0', constraint: '2.2.0', activity: '1.9.3', junit: '4.13.2', androidxJunit: '1.2.1', espresso: '3.6.1', kotlinDsl: 'options', studio: 'Ladybug 2024.2+' },
+    newest: { id: 'newest', agp: '8.13.0', kotlin: '2.2.20', gradle: '8.14.3', compileSdk: 36, targetSdk: 36, coreKtx: '1.16.0', appcompat: '1.7.0', material: '1.12.0', constraint: '2.2.1', activity: '1.10.1', junit: '4.13.2', androidxJunit: '1.2.1', espresso: '3.6.1', kotlinDsl: 'compilerOptions', studio: 'Narwhal 2025.1+' }
   };
+  const V = CC.versions = PROFILES.modern;
 
   const pkgPath = pkg => pkg.replace(/\./g, '/');
   const appSrc = 'app/src/main';
 
-  function gradleFiles(p) {
+  function gradleFiles(p, V) {
+    V = V || PROFILES.modern;
     return {
       'settings.gradle.kts':
 `pluginManagement {
@@ -134,14 +132,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-    kotlinOptions {
-        jvmTarget = "11"
-    }
+    ${kotlinJvm(V)}
     buildFeatures {
         viewBinding = true
     }
 }
-
+${kotlinJvmOutside(V)}
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
@@ -158,6 +154,21 @@ dependencies {
 # See http://developer.android.com/guide/developing/tools/proguard.html
 `
     };
+  }
+
+  function kotlinJvm(V) {
+    return V.kotlinDsl === 'options' ? `kotlinOptions {
+        jvmTarget = "11"
+    }` : '';
+  }
+  function kotlinJvmOutside(V) {
+    return V.kotlinDsl === 'options' ? '' : `
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    }
+}
+`;
   }
 
   function resFiles(p) {
@@ -299,537 +310,140 @@ ${acts}
 `;
   }
 
-  function strings(appName, extra) {
-    const items = Object.entries(Object.assign({ app_name: appName }, extra || {}))
-      .map(([k, v]) => `    <string name="${k}">${v}</string>`).join('\n');
-    return `<resources>\n${items}\n</resources>\n`;
-  }
-
-  /* ---------- Kod szablonów ---------- */
-
   const LAYOUT_HEAD = `<?xml version="1.0" encoding="utf-8"?>`;
   const NS = `xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"`;
 
-  const templates = {
-    empty: {
-      strings: {},
-      layout: p => `${LAYOUT_HEAD}
-<androidx.constraintlayout.widget.ConstraintLayout ${NS}
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".MainActivity">
+  function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/'/g, "\\'"); }
 
-    <TextView
-        android:id="@+id/textView"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Hello World!"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+  function stringsXml(appName, extra, idx) {
+    const items = Object.entries(Object.assign({ app_name: [appName, appName] }, extra || {}))
+      .map(([k, v]) => `    <string name="${k}">${esc(Array.isArray(v) ? v[idx] : v)}</string>`).join('\n');
+    return `<resources>\n${items}\n</resources>\n`;
+  }
 
-</androidx.constraintlayout.widget.ConstraintLayout>
-`,
-      kotlin: p => `package ${p.pkg}
+  function arraysXml(arrays, idx) {
+    const body = Object.entries(arrays).map(([k, langs]) =>
+      `    <string-array name="${k}">\n${langs[idx].map(i => `        <item>${esc(i)}</item>`).join('\n')}\n    </string-array>`).join('\n');
+    return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${body}\n</resources>\n`;
+  }
 
-import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
-
-class MainActivity : AppCompatActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-    }
-}
-`
-    },
-
-    counter: {
-      strings: { hello: 'Hello CappyCoder!', click_me: 'Click me', reset: 'Reset' },
-      layout: p => `${LAYOUT_HEAD}
-<androidx.constraintlayout.widget.ConstraintLayout ${NS}
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".MainActivity">
-
-    <TextView
-        android:id="@+id/textView"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/hello"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        app:layout_constraintBottom_toTopOf="@+id/button"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_chainStyle="packed" />
-
-    <Button
-        android:id="@+id/button"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="@string/click_me"
-        app:layout_constraintBottom_toTopOf="@+id/buttonReset"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/textView" />
-
-    <Button
-        android:id="@+id/buttonReset"
-        style="@style/Widget.Material3.Button.OutlinedButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/reset"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/button" />
-
-</androidx.constraintlayout.widget.ConstraintLayout>
-`,
-      kotlin: p => `package ${p.pkg}
-
-import android.os.Bundle
-import android.util.Log
-import android.widget.Button
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-
-class MainActivity : AppCompatActivity() {
-
-    private var count = 0
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
-        val textView = findViewById<TextView>(R.id.textView)
-        val button = findViewById<Button>(R.id.button)
-        val buttonReset = findViewById<Button>(R.id.buttonReset)
-
-        button.setOnClickListener {
-            count++
-            textView.text = "Clicked $count times"
-            Log.d("MainActivity", "count = $count")
-            if (count % 5 == 0) {
-                Toast.makeText(this, "Great job! $count clicks", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        buttonReset.setOnClickListener {
-            count = 0
-            textView.text = getString(R.string.hello)
-        }
-    }
-}
-`
-    },
-
-    login: {
-      strings: { title: 'Sign in', email: 'E-mail', password: 'Password', login: 'Log in', remember: 'Remember me' },
-      layout: p => `${LAYOUT_HEAD}
-<LinearLayout ${NS}
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:gravity="center_vertical"
-    android:orientation="vertical"
-    android:padding="24dp"
-    tools:context=".MainActivity">
-
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="24dp"
-        android:text="@string/title"
-        android:textSize="28sp"
-        android:textStyle="bold" />
-
-    <EditText
-        android:id="@+id/editEmail"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="@string/email"
-        android:inputType="textEmailAddress" />
-
-    <EditText
-        android:id="@+id/editPassword"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:hint="@string/password"
-        android:inputType="textPassword" />
-
-    <CheckBox
-        android:id="@+id/checkRemember"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/remember" />
-
-    <Button
-        android:id="@+id/buttonLogin"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="@string/login" />
-
-    <ProgressBar
-        android:id="@+id/progress"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="16dp"
-        android:visibility="gone" />
-
-</LinearLayout>
-`,
-      kotlin: p => `package ${p.pkg}
-
-import android.content.Intent
-import android.os.Bundle
-import android.view.View
-import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import ${p.pkg}.databinding.ActivityMainBinding
-
-class MainActivity : AppCompatActivity() {
-
-    private lateinit var binding: ActivityMainBinding
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-
-        binding.buttonLogin.setOnClickListener {
-            val email = binding.editEmail.text.toString().trim()
-            val password = binding.editPassword.text.toString()
-            if (email.isEmpty() || password.length < 4) {
-                binding.editEmail.error = "Enter e-mail and password (min. 4 chars)"
-                Toast.makeText(this, "Invalid data", Toast.LENGTH_SHORT).show()
-            } else {
-                binding.progress.visibility = View.VISIBLE
-                val intent = Intent(this, SecondActivity::class.java)
-                intent.putExtra("email", email)
-                startActivity(intent)
-                binding.progress.visibility = View.GONE
-            }
-        }
-    }
-}
-`,
-      second: true
-    },
-
-    showcase: {
-      strings: { header: 'All controls' },
-      layout: p => `${LAYOUT_HEAD}
-<ScrollView ${NS}
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    tools:context=".MainActivity">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <TextView
-            android:id="@+id/header"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/header"
-            android:textAppearance="@style/TextAppearance.Material3.HeadlineSmall" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/inputLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="Name">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/inputName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/buttonHello"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Say hello" />
-
-            <ImageButton
-                android:id="@+id/imageButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:contentDescription="Favorite"
-                android:src="@android:drawable/btn_star_big_on" />
-        </LinearLayout>
-
-        <CheckBox
-            android:id="@+id/checkBox"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:text="CheckBox" />
-
-        <RadioGroup
-            android:id="@+id/radioGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal">
-
-            <RadioButton
-                android:id="@+id/radioA"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checked="true"
-                android:text="Option A" />
-
-            <RadioButton
-                android:id="@+id/radioB"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Option B" />
-        </RadioGroup>
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/switchDark"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Switch" />
-
-        <SeekBar
-            android:id="@+id/seekBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:max="100"
-            android:progress="40" />
-
-        <ProgressBar
-            android:id="@+id/progressBar"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:progress="40" />
-
-        <RatingBar
-            android:id="@+id/ratingBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:rating="3.5" />
-
-        <com.google.android.material.chip.ChipGroup
-            android:id="@+id/chipGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipKotlin"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Kotlin" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipAndroid"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Android" />
-        </com.google.android.material.chip.ChipGroup>
-
-        <Spinner
-            android:id="@+id/spinner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:entries="@array/planets" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/card"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp">
-
-            <TextView
-                android:id="@+id/cardText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="16dp"
-                android:text="MaterialCardView with text" />
-        </com.google.android.material.card.MaterialCardView>
-
-        <CalendarView
-            android:id="@+id/calendarView"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
-
-    </LinearLayout>
-</ScrollView>
-`,
-      arrays: { planets: ['Mercury', 'Venus', 'Earth', 'Mars'] },
-      kotlin: p => `package ${p.pkg}
-
-import android.os.Bundle
-import android.widget.Button
-import android.widget.CheckBox
-import android.widget.SeekBar
-import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
-import com.google.android.material.textfield.TextInputEditText
-
-class MainActivity : AppCompatActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-
-        val header = findViewById<TextView>(R.id.header)
-        val input = findViewById<TextInputEditText>(R.id.inputName)
-        val checkBox = findViewById<CheckBox>(R.id.checkBox)
-
-        findViewById<Button>(R.id.buttonHello).setOnClickListener {
-            val name = input.text.toString()
-            if (name.isEmpty()) {
-                Toast.makeText(this, "Type your name first", Toast.LENGTH_SHORT).show()
-            } else {
-                AlertDialog.Builder(this)
-                    .setTitle("Hello")
-                    .setMessage("Nice to meet you, $name!")
-                    .setPositiveButton("OK", null)
-                    .show()
-            }
-        }
-
-        checkBox.setOnCheckedChangeListener { _, isChecked ->
-            header.text = if (isChecked) "All controls" else "Checkbox is off"
-        }
-
-        findViewById<SeekBar>(R.id.seekBar).setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                header.text = "Progress: $progress"
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-    }
-}
-`
-    }
-  };
-
-  function secondActivityFiles(p) {
-    const dir = `${appSrc}/java/${pkgPath(p.pkg)}`;
+  /** Testy jak w szablonie Android Studio (src/test i src/androidTest). */
+  function testFiles(p) {
+    const dir = pkgPath(p.pkg);
     return {
-      [`${dir}/SecondActivity.kt`]: `package ${p.pkg}
+      [`app/src/test/java/${dir}/ExampleUnitTest.kt`]: `package ${p.pkg}
 
-import android.os.Bundle
-import android.widget.Button
-import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import org.junit.Test
 
-class SecondActivity : AppCompatActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_second)
+import org.junit.Assert.*
 
-        val email = intent.getStringExtra("email")
-        findViewById<TextView>(R.id.welcome).text = "Welcome, $email!"
-        findViewById<Button>(R.id.buttonLogout).setOnClickListener {
-            finish()
-        }
+/**
+ * Example local unit test, which will execute on the development machine (host).
+ *
+ * See [testing documentation](http://d.android.com/tools/testing).
+ */
+class ExampleUnitTest {
+    @Test
+    fun addition_isCorrect() {
+        assertEquals(4, 2 + 2)
     }
 }
 `,
-      [`${appSrc}/res/layout/activity_second.xml`]: `${LAYOUT_HEAD}
-<LinearLayout ${NS}
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="24dp"
-    tools:context=".SecondActivity">
+      [`app/src/androidTest/java/${dir}/ExampleInstrumentedTest.kt`]: `package ${p.pkg}
 
-    <TextView
-        android:id="@+id/welcome"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Welcome!"
-        android:textSize="22sp" />
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.ext.junit.runners.AndroidJUnit4
 
-    <Button
-        android:id="@+id/buttonLogout"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:text="Log out" />
+import org.junit.Test
+import org.junit.runner.RunWith
 
-</LinearLayout>
+import org.junit.Assert.*
+
+/**
+ * Instrumented test, which will execute on an Android device.
+ *
+ * See [testing documentation](http://d.android.com/tools/testing).
+ */
+@RunWith(AndroidJUnit4::class)
+class ExampleInstrumentedTest {
+    @Test
+    fun useAppContext() {
+        // Context of the app under test.
+        val appContext = InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("${p.pkg}", appContext.packageName)
+    }
+}
 `
     };
   }
 
-  function arraysXml(arrays) {
-    const body = Object.entries(arrays).map(([k, items]) =>
-      `    <string-array name="${k}">\n${items.map(i => `        <item>${i}</item>`).join('\n')}\n    </string-array>`).join('\n');
-    return `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${body}\n</resources>\n`;
+  /** Zmienia wersje w istniejących plikach projektu na wybrany profil (zachowuje zmiany ucznia). */
+  function applyProfile(files, prof) {
+    const out = Object.assign({}, files);
+    const toml = out['gradle/libs.versions.toml'];
+    if (toml) {
+      const map = { agp: prof.agp, kotlin: prof.kotlin, coreKtx: prof.coreKtx, appcompat: prof.appcompat, material: prof.material, activity: prof.activity, constraintlayout: prof.constraint, junit: prof.junit, junitVersion: prof.androidxJunit, espressoCore: prof.espresso };
+      out['gradle/libs.versions.toml'] = toml.replace(/^(\w+)\s*=\s*"[^"]*"/gm, (m, k) => (k in map ? `${k} = "${map[k]}"` : m));
+    }
+    const wp = 'gradle/wrapper/gradle-wrapper.properties';
+    if (out[wp]) out[wp] = out[wp].replace(/gradle-[\d.]+-(bin|all)\.zip/, `gradle-${prof.gradle}-bin.zip`);
+    const ab = out['app/build.gradle.kts'];
+    if (ab) {
+      let t = ab.replace(/compileSdk\s*=\s*\d+/, `compileSdk = ${prof.compileSdk}`).replace(/targetSdk\s*=\s*\d+/, `targetSdk = ${prof.targetSdk}`);
+      // kotlinOptions ↔ kotlin { compilerOptions } (Kotlin 2.2 nie akceptuje już kotlinOptions)
+      t = t.replace(/\n?\s*kotlinOptions\s*\{[^}]*\}\n?/, '\n').replace(/\n?kotlin\s*\{\s*compilerOptions\s*\{[^}]*\}\s*\}\n?/, '\n');
+      if (prof.kotlinDsl === 'options') t = t.replace(/(\n\s*buildFeatures\s*\{)/, `\n    kotlinOptions {\n        jvmTarget = "11"\n    }$1`);
+      else t = t.replace(/\s*$/, '\n') + kotlinJvmOutside(prof).replace(/^\n/, '');
+      out['app/build.gradle.kts'] = t.replace(/\n{3,}/g, '\n\n');
+    }
+    return out;
+  }
+
+  function b64ToBytes(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
   }
 
   CC.templates = {
-    list: ['empty', 'counter', 'login', 'showcase'],
+    get list() { return CC.templateOrder; },
     pkgPath,
     manifest,
     gradleFiles,
+    applyProfile,
+    testFiles,
 
-    /** Tworzy obiekt projektu: {name, pkg, minSdk, files:{ścieżka:treść}} */
+    /**
+     * Tworzy obiekt projektu: {name, pkg, minSdk, files:{ścieżka:treść}}
+     * opts.lang: 'en' | 'pl' | 'both' – język tekstów aplikacji (both = domyślnie EN + values-pl)
+     */
     create(opts) {
       const p = {
         name: opts.name || 'My Application',
         pkg: opts.pkg || 'com.example.myapplication',
-        minSdk: +opts.minSdk || 24
+        minSdk: +opts.minSdk || 24,
+        lang: opts.lang || (CC.i18n && CC.i18n.lang === 'pl' ? 'pl' : 'en')
       };
-      const tpl = templates[opts.template] || templates.counter;
+      const tpl = CC.templateSources[opts.template] || CC.templateSources.counter;
+      const commentLang = p.lang === 'en' ? 'en' : 'pl';
       const dir = `${appSrc}/java/${pkgPath(p.pkg)}`;
-      const files = Object.assign({}, gradleFiles(p), resFiles(p));
-      const acts = ['MainActivity'];
-      if (tpl.second) acts.push('SecondActivity');
+      const files = Object.assign({}, gradleFiles(p, PROFILES.modern), resFiles(p), testFiles(p));
+      const acts = tpl.activities || ['MainActivity'];
       files[`${appSrc}/AndroidManifest.xml`] = manifest(p, acts);
-      files[`${dir}/MainActivity.kt`] = tpl.kotlin(p);
-      files[`${appSrc}/res/layout/activity_main.xml`] = tpl.layout(p);
-      files[`${appSrc}/res/values/strings.xml`] = strings(p.name, tpl.strings);
-      if (tpl.arrays) files[`${appSrc}/res/values/arrays.xml`] = arraysXml(tpl.arrays);
-      if (tpl.second) Object.assign(files, secondActivityFiles(p));
-      return { ...p, version: 1, files };
+      files[`${dir}/MainActivity.kt`] = tpl.kotlin(p, commentLang);
+      files[`${appSrc}/res/layout/activity_main.xml`] = tpl.layout(p, commentLang);
+      const mainIdx = p.lang === 'pl' ? 1 : 0;
+      files[`${appSrc}/res/values/strings.xml`] = stringsXml(p.name, tpl.strings, mainIdx);
+      if (tpl.arrays) files[`${appSrc}/res/values/arrays.xml`] = arraysXml(tpl.arrays, mainIdx);
+      if (p.lang === 'both') {
+        files[`${appSrc}/res/values-pl/strings.xml`] = stringsXml(p.name, tpl.strings, 1);
+        if (tpl.arrays) files[`${appSrc}/res/values-pl/arrays.xml`] = arraysXml(tpl.arrays, 1);
+      }
+      if (tpl.extraFiles) Object.assign(files, tpl.extraFiles(p, commentLang, dir, appSrc));
+      return { ...p, version: 2, profile: 'modern', files };
     },
 
     /** Pliki nowej aktywności (Empty Views Activity). */
@@ -860,9 +474,15 @@ class ${name} : AppCompatActivity() {
       };
     },
 
-    /** Pliki dodawane tylko przy eksporcie (CI, README, .gitignore). */
-    exportExtras(p) {
+    /** Pliki dodawane przy eksporcie: Gradle Wrapper, CI, README, .gitignore. */
+    exportExtras(p, prof) {
+      const V = prof || PROFILES.modern;
+      const W = CC.gradleWrapper;
+      const repo = p.name.replace(/[^A-Za-z0-9_-]/g, '-');
       return {
+        'gradlew': W.gradlew,
+        'gradlew.bat': W.gradlewBat,
+        'gradle/wrapper/gradle-wrapper.jar': b64ToBytes(W.jarBase64),
         '.gitignore': `*.iml
 .gradle
 /local.properties
@@ -895,39 +515,52 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Gradle ${V.gradle}
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '${V.gradle}'
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${p.name.replace(/[^A-Za-z0-9_-]/g, '-')}-debug-apk
+          name: ${repo}-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 `,
         'README.md': `# ${p.name}
 
 Projekt utworzony w **CappyCoder Android** / Project created with **CappyCoder Android**.
 
+Profil zgodności / compatibility profile: **Android Studio ${V.studio}**
+(AGP ${V.agp} · Gradle ${V.gradle} · Kotlin ${V.kotlin} · compileSdk ${V.compileSdk})
+
 ## Android Studio
-1. *File → Open…* i wskaż ten folder / open this folder.
-2. Poczekaj na *Gradle Sync* (Android Studio pobierze Gradle ${V.gradle}).
+1. Rozpakuj ZIP. *File → Open…* i wskaż folder **${repo}** (ten, w którym jest \`settings.gradle.kts\`).
+   Unzip, then *File → Open…* and select the folder that contains \`settings.gradle.kts\`.
+2. Poczekaj na *Gradle Sync* (pierwszy raz pobiera Gradle ${V.gradle} i biblioteki – potrzebny internet).
 3. Wybierz urządzenie lub emulator i naciśnij **Run ▶**.
+
+### Gdy coś nie działa / Troubleshooting
+| Komunikat / message | Rozwiązanie / fix |
+|---|---|
+| *incompatible version … of the Android Gradle plugin* | Twoje Android Studio jest starsze – wyeksportuj projekt ponownie z profilem „Starsze Android Studio”. / Re-export with the “older Android Studio” profile. |
+| *Unsupported class file major version* / *Incompatible Gradle JVM* | *Settings → Build Tools → Gradle → Gradle JDK* = **jbr-21** (lub 17). |
+| *SDK location not found* | Android Studio utworzy \`local.properties\` po otwarciu projektu; wybierz SDK w *SDK Manager*. |
+| *Failed to find target with hash string 'android-${V.compileSdk}'* | *Tools → SDK Manager* → zainstaluj Android API ${V.compileSdk} (lub kliknij link w komunikacie). |
+
+## Wiersz poleceń / command line
+\`\`\`
+./gradlew assembleDebug        # Windows: gradlew.bat assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+\`\`\`
 
 ## APK w GitHub Actions / APK via GitHub Actions
 Wypchnij projekt do repozytorium GitHub – workflow \`.github/workflows/build-apk.yml\`
 zbuduje \`app-debug.apk\` i doda go do zakładki *Actions → Artifacts*.
 
-Instalacja na telefonie / install on a phone:
-\`\`\`
-adb install -r app-debug.apk
-\`\`\`
-
-Pakiet / package: \`${p.pkg}\` · minSdk ${p.minSdk} · targetSdk ${V.targetSdk} · Kotlin ${V.kotlin} · AGP ${V.agp}
+Pakiet / package: \`${p.pkg}\` · minSdk ${p.minSdk} · targetSdk ${V.targetSdk}
 `
       };
     }

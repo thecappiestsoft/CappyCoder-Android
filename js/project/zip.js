@@ -40,7 +40,8 @@
     crc32,
 
     /** files: { 'sciezka/plik.txt': string | Uint8Array } → Promise<Blob> */
-    async write(files) {
+    async write(files, opts) {
+      const exec = new Set((opts && opts.executable) || []);
       const canDeflate = typeof CompressionStream !== 'undefined';
       const { time, date } = dosDateTime(new Date());
       const parts = [];
@@ -85,7 +86,7 @@
         ch.setUint32(20, data.length, true);
         ch.setUint32(24, raw.length, true);
         ch.setUint16(28, name.length, true);
-        ch.setUint32(38, (0o100644 << 16) >>> 0, true);
+        ch.setUint32(38, ((exec.has(path) ? 0o100755 : 0o100644) << 16) >>> 0, true);
         ch.setUint32(42, offset, true);
         central.push(new Uint8Array(ch.buffer), name);
 

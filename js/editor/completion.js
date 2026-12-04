@@ -37,6 +37,69 @@
     return m[1].replace(/([a-z0-9])([A-Z])/g, '$1_$2').toLowerCase();
   }
 
+  /* ---------- Indeks symboli projektu (klasy, funkcje, właściwości) ---------- */
+  let symCache = { key: '', data: null };
+  function projectSymbols() {
+    const paths = CC.project.paths().filter(p => /\.kt$/.test(p));
+    const key = paths.map(p => p + ':' + (CC.project.get(p) || '').length).join('|');
+    if (symCache.key === key && symCache.data) return symCache.data;
+    const classes = new Map(), funs = [], props = [];
+    const memberItems = c => {
+      const out = [];
+      (c.ctorParams || []).filter(p => p.isProp).forEach(p => out.push({ label: p.name, kind: 'prop', detail: c.name }));
+      (c.props || []).forEach(p => out.push({ label: p.name, kind: 'prop', detail: (p.type || '') + ' · ' + c.name }));
+      (c.funs || []).forEach(f => out.push({ label: f.name, kind: 'method', detail: '(' + f.params.map(x => x.name).join(', ') + ')' + (f.ret ? ': ' + f.ret : ''), insert: f.name + '(' + (f.params.length ? '$0' : '') + ')' + (f.params.length ? '' : '$0') }));
+      (c.entries || []).forEach(e => out.push({ label: e.name, kind: 'const', detail: 'enum ' + c.name }));
+      if ((c.entries || []).length) out.push({ label: 'entries', kind: 'prop', detail: 'List<' + c.name + '>' }, { label: 'values()', kind: 'method', detail: 'Array<' + c.name + '>' }, { label: 'valueOf', kind: 'method', insert: 'valueOf($0)', detail: '(name: String)' });
+      if (c.companion) memberItems(c.companion).forEach(x => out.push(x));
+      return out;
+    };
+    for (const p of paths) {
+      let ast;
+      try { ast = CC.kotlin.parseFile(CC.project.get(p) || ''); } catch (e) { continue; }
+      const reg = (c, outer) => {
+        if (!c.name) return;
+        const entry = { name: c.name, kind: c.kind, superName: c.superName, members: memberItems(c), statics: [], path: p, line: c.line };
+        if (c.companion) entry.statics = memberItems(c.companion);
+        if (c.kind === 'object') entry.statics = entry.members;
+        if ((c.entries || []).length) entry.statics = entry.members.filter(m => m.kind === 'const' || /entries|values|valueOf/.test(m.label));
+        (c.classes || []).forEach(n => { entry.statics.push({ label: n.name, kind: 'class', detail: (n.kind || 'class') + ' ' + c.name + '.' + n.name }); reg(n, c); });
+        classes.set(outer ? outer.name + '.' + c.name : c.name, entry);
+        if (!classes.has(c.name)) classes.set(c.name, entry);
+      };
+      (ast.classes || []).forEach(c => reg(c, null));
+      (ast.funs || []).forEach(f => funs.push({ label: f.name, kind: 'fun', detail: (f.receiver ? f.receiver + '.' : '') + '(' + f.params.map(x => x.name).join(', ') + ')', receiver: f.receiver, insert: f.name + '(' + (f.params.length ? '$0' : '') + ')' + (f.params.length ? '' : '$0') }));
+      (ast.props || []).forEach(pr => props.push({ label: pr.name, kind: 'prop', detail: pr.type || 'top-level', receiver: pr.receiver }));
+    }
+    symCache = { key, data: { classes, funs, props } };
+    return symCache.data;
+  }
+
+  /** Parametry funkcji i lambd widoczne w pliku (uproszczenie: cały plik). */
+  function localNames(text, pos) {
+    const out = [];
+    const fm = /\bfun\s+(?:<[^>]*>\s*)?[\w.]+\s*\(([^)]*)\)/g;
+    let m;
+    while ((m = fm.exec(text))) m[1].split(',').forEach(a => { const n = /(?:vararg\s+)?(\w+)\s*:\s*([\w.<>?]+)/.exec(a.trim()); if (n) out.push({ label: n[1], kind: 'var', detail: n[2] }); });
+    const lm = /\{\s*\(?([\w\s,]+?)\)?\s*->/g;
+    while ((m = lm.exec(text))) m[1].split(',').map(x => x.trim()).filter(x => /^\w+$/.test(x) && x !== '_').forEach(n => out.push({ label: n, kind: 'var', detail: 'lambda' }));
+    const cm = /\b(?:class)\s+\w+\s*\(([^)]*)\)/g;
+    while ((m = cm.exec(text))) m[1].split(',').forEach(a => { const n = /(?:val|var)?\s*(\w+)\s*:\s*([\w.<>?]+)/.exec(a.trim()); if (n) out.push({ label: n[1], kind: 'prop', detail: n[2] }); });
+    // "it" wewnątrz lambdy
+    const before = text.slice(0, pos);
+    let depth = 0;
+    for (let i = before.length - 1; i >= 0; i--) { const ch = before[i]; if (ch === '}') depth++; else if (ch === '{') { if (depth === 0) { if (!/->[^{}]*$/.test(before.slice(i))) out.push({ label: 'it', kind: 'var', detail: 'lambda parameter' }); break; } depth--; } }
+    return out;
+  }
+
+  /** Klasa, w której stoi kursor (ostatnia deklaracja class przed pozycją). */
+  function enclosingClass(text, pos) {
+    const re = /\b(?:class|object)\s+(\w+)/g;
+    let m, last = null;
+    while ((m = re.exec(text)) && m.index < pos) last = m[1];
+    return last;
+  }
+
   /* ---------- Wnioskowanie typów (uproszczone) ---------- */
 
   function declaredType(text, name) {
@@ -72,6 +135,8 @@
   }
 
   function memberType(cls, name) {
+    const sym = projectSymbols().classes.get(cls);
+    if (sym) { const it = sym.members.find(i => i.label === name); if (it && it.kind === 'prop') { const tt = /^([\w.]+)/.exec(it.detail || ''); return tt && /^[A-Z]/.test(tt[1]) ? tt[1] : null; } }
     const items = API().membersOf(cls, false);
     const it = items.find(i => i.label === name);
     if (it && it.type) return it.type.replace(/[?<].*$/, '').replace(/^Builder$/, 'AlertDialog.Builder');
@@ -106,7 +171,7 @@
     const parts = expr.split('.');
     let type;
     const first = parts[0];
-    if (first === 'this') type = 'AppCompatActivity';
+    if (first === 'this') type = enclosingClass(text, text.length) || 'AppCompatActivity';
     else if (first === 'binding' && parts.length > 1) { type = typeOfBindingMember(text, parts[1]); parts.splice(0, 2, '__'); }
     else if (/^[A-Z]/.test(first)) type = first;
     else type = declaredType(text, first) || (first === 'intent' ? 'Intent' : null);
@@ -119,7 +184,7 @@
 
   /* ---------- Kotlin ---------- */
 
-  function kotlinItems(text, pos) {
+  function kotlinItems(text, pos, explicit) {
     const before = text.slice(0, pos);
     const wm = /[A-Za-z_]\w*$/.exec(before);
     const prefix = wm ? wm[0] : '';
@@ -142,22 +207,44 @@
         const layout = bindingLayout(text);
         items = (layout ? layoutIds(layout) : []).map(i => ({ label: camel(i.id), kind: 'prop', detail: CC.widgets.kotlinClassOf(i.tag) }));
         items.push({ label: 'root', kind: 'prop', detail: 'View' });
+      } else if (/^[A-Z][\w]*(\.[A-Z]\w*)?$/.test(recv) && projectSymbols().classes.has(recv)) {
+        items = projectSymbols().classes.get(recv).statics.slice();
       } else if (/^[A-Z][\w]*(\.[A-Z]\w*)?$/.test(recv) && API().has(recv)) {
         items = API().membersOf(recv, true);
         if (recv === 'AlertDialog') items.push({ label: 'Builder', kind: 'class', insert: 'Builder(this)', detail: '(context: Context)' });
       } else {
         const type = typeOfChain(text, recv);
-        if (type && API().has(type)) items = API().membersOf(type, false);
+        const sym = type && projectSymbols().classes.get(type);
+        if (sym) {
+          items = sym.members.slice();
+          const base = (sym.superName || '').replace(/<.*$/, '');
+          if (base && API().has(base)) items = items.concat(API().membersOf(base, false));
+          else if (base && projectSymbols().classes.get(base)) items = items.concat(projectSymbols().classes.get(base).members);
+        } else if (type && API().has(type)) items = API().membersOf(type, false);
         else if (type && /Binding$/.test(type)) items = [];
         else items = API().membersOf('View', false).concat(API().membersOf('TextView', false));
       }
-      return { from, prefix, items: filter(items, prefix) };
+      return { from, prefix, items: filter(items, prefix, true) };
     }
 
-    if (!prefix) return null;
-    // ::class.java
+    if (!prefix && !explicit) return null;
     const seen = new Set();
     const push = it => { if (!seen.has(it.label)) { seen.add(it.label); items.push(it); } };
+    // parametry, zmienne lambd, it
+    localNames(text, pos).forEach(push);
+    // symbole projektu: klasy, funkcje, właściwości najwyższego poziomu
+    const syms = projectSymbols();
+    syms.classes.forEach((c, name) => { if (!name.includes('.')) push({ label: name, kind: 'class', detail: (c.kind === 'object' ? 'object' : c.superName ? ': ' + c.superName : 'class') + ' · ' + c.path.split('/').pop() }); });
+    syms.funs.filter(f => !f.receiver).forEach(push);
+    syms.props.filter(p => !p.receiver).forEach(push);
+    // składowe bieżącej klasy (wywołanie bez this.)
+    const encl = enclosingClass(text, pos);
+    if (encl && syms.classes.get(encl)) {
+      const ec = syms.classes.get(encl);
+      ec.members.forEach(push);
+      const base = (ec.superName || '').replace(/<.*$/, '');
+      if (base && API().has(base)) API().membersOf(base, false).forEach(push);
+    }
     // identyfikatory z pliku
     const idRe = /\b(?:val|var|fun)\s+(\w+)/g;
     let m;
@@ -173,7 +260,7 @@
       push({ label: b, kind: 'class', detail: 'ViewBinding', imports: [`${CC.project.data.pkg}.databinding.${b}`] });
     });
     API().SNIPPETS.forEach(s => push({ ...s, kind: 'snippet' }));
-    return { from, prefix, items: filter(items, prefix) };
+    return { from, prefix, items: filter(items, prefix, explicit) };
   }
 
   function rItems(kind) {
@@ -320,13 +407,13 @@
   }
 
   CC.completion = {
-    get({ lang, text, pos, path }) {
+    get({ lang, text, pos, path, explicit }) {
       try {
-        if (lang === 'kotlin') return kotlinItems(text, pos);
+        if (lang === 'kotlin') return kotlinItems(text, pos, explicit);
         if (lang === 'xml') return xmlItems(text, pos, path);
       } catch (e) { console.warn('completion', e); }
       return null;
     },
-    typeOfChain
+    typeOfChain, projectSymbols, enclosingClass
   };
 })();

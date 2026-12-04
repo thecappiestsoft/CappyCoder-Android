@@ -1,6 +1,6 @@
 /*
- * core/i18n.js – tłumaczenia interfejsu (PL | EN).
- * Słowniki znajdują się w js/i18n/pl.js oraz js/i18n/en.js.
+ * core/i18n.js – tłumaczenia interfejsu (PL | EN | DE | ES | UK).
+ * Słowniki znajdują się w js/i18n/*.js; brakujący klucz bierze się z angielskiego.
  * W HTML: data-i18n="klucz", data-i18n-title="klucz", data-i18n-placeholder="klucz".
  */
 (function () {
@@ -9,7 +9,8 @@
   const dicts = (CC.i18nDicts = CC.i18nDicts || {});
 
   const saved = CC.util.store.get('cc.lang', null);
-  const initial = saved || ((navigator.language || 'pl').toLowerCase().startsWith('pl') ? 'pl' : 'en');
+  const nav = (navigator.language || 'pl').toLowerCase().slice(0, 2);
+  const initial = saved || (['pl', 'en', 'de', 'es', 'uk'].includes(nav) ? nav : 'en');
 
   CC.i18n = {
     lang: initial,

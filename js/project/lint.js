@@ -27,7 +27,7 @@
     run() {
       const P = CC.project;
       const problems = [];
-      const add = (path, line, severity, message) => problems.push({ path, line, severity, message });
+      const add = (path, line, severity, message, extra) => problems.push(Object.assign({ path, line, severity, message }, extra || {}));
       const values = P.values();
       const allIds = new Set();
       const layouts = new Set(P.layouts());
@@ -133,11 +133,33 @@
       });
       if (!P.activities().some(a => a.launcher)) add(mp, 1, 'warning', t('lint.noLauncher'));
 
+      // dodatkowe reguły (importy, typy, wartości atrybutów, duplikaty zasobów…)
+      let stats = { files: P.paths().length, rules: 12 };
+      try { const st = CC.lintRules.run(add); stats = { files: st.files, rules: 12 + st.rules }; } catch (e) { console.warn('lintRules', e); }
+      // usuń duplikaty komunikatów
+      const uniq = new Map();
+      problems.forEach(p => { const k = p.path + ':' + p.line + ':' + p.message; if (!uniq.has(k)) uniq.set(k, p); });
+      problems.length = 0;
+      problems.push(...uniq.values());
+      CC.lint.stats = stats;
       CC.lint.last = problems;
       CC.bus.emit('problems', problems);
       return problems;
     },
 
-    forFile(path) { return (CC.lint.last || []).filter(p => p.path === path); }
+    forFile(path) { return (CC.lint.last || []).filter(p => p.path === path); },
+
+    fixImportsInFiles(files) { return CC.lintFixImports(files); },
+
+    /** „Napraw wszystkie importy” w projekcie. */
+    fixAllImports(only) {
+      const before = CC.project.files;
+      const after = CC.lintFixImports(before);
+      let n = 0;
+      for (const [p, v] of Object.entries(after)) if (before[p] !== v && (!only || only === p)) { CC.project.set(p, v, 'fix'); n++; }
+      CC.lint.run();
+      CC.bus.emit('status', CC.t('status.importsFixed', { n }));
+      return n;
+    }
   };
 })();

@@ -51,7 +51,7 @@
       E.tickClock();
       setInterval(E.tickClock, 15000);
       new ResizeObserver(() => E.fit()).observe(E.stage);
-      E.navbar.addEventListener('click', () => E.goHome());
+      E.gestures();
       CC.bus.on('lang', () => { E.buildToolbar(); E.buildSide(); E.buildExtended(); if (!E.rt || !E.rt.running) E.showHome(); });
       CC.bus.on('project:loaded', () => { if (E.rt && E.rt.running) E.stop(true); else E.showHome(); E.buildExtended(); });
       setInterval(E.pumpSensors, 200);
@@ -88,9 +88,72 @@
         h('div', { class: 'sep' }),
         b('back', t('emu.back'), () => E.back()),
         b('home', t('emu.home'), () => E.goHome()),
-        b('recents', t('emu.recents'), () => E.toast(t('emu.recentsMsg')))
+        b('recents', t('emu.recents'), () => E.recents())
       );
     },
+
+    /* ---------- Gesty: pasek na dole (dotknij/przesuń w górę = home, przesuń wyżej = ostatnie), krawędź = wstecz ---------- */
+    gestures() {
+      let start = null;
+      E.navbar.addEventListener('pointerdown', ev => { start = { y: ev.clientY, t: Date.now() }; E.navbar.setPointerCapture(ev.pointerId); });
+      E.navbar.addEventListener('pointerup', ev => {
+        if (!start) return;
+        const dy = start.y - ev.clientY;
+        start = null;
+        if (dy > 90) E.recents(); else E.goHome();
+      });
+      let edge = null;
+      E.screen.addEventListener('pointerdown', ev => {
+        const r = E.screen.getBoundingClientRect();
+        const scale = r.width / E.size().w;
+        const x = (ev.clientX - r.left) / scale;
+        if (x < 14 || x > E.size().w - 14) edge = { x: ev.clientX, side: x < 14 ? 1 : -1 };
+      }, true);
+      E.screen.addEventListener('pointerup', ev => {
+        if (edge && (ev.clientX - edge.x) * edge.side > 40) { ev.stopPropagation(); E.back(); E.edgeFlash(edge.side); }
+        edge = null;
+      }, true);
+    },
+
+    edgeFlash(side) {
+      const f = h('div', { class: 'emu-edge ' + (side > 0 ? 'left' : 'right'), html: icon('back', 16) });
+      E.overlays.appendChild(f);
+      setTimeout(() => f.remove(), 350);
+    },
+
+    recents() {
+      if (E.overlays.querySelector('.emu-recents')) { E.closeRecents(); return; }
+      if (E.userFront()) E.pauseUserApp();
+      CC.systemApps.recents();
+    },
+    closeRecents() { const r = E.overlays.querySelector('.emu-recents'); if (r) r.remove(); },
+
+    /** Czy aplikacja ucznia jest na pierwszym planie. */
+    userFront() { return !!(E.rt && E.rt.running && !E.apps.classList.contains('hidden') && E.home.classList.contains('hidden')); },
+
+    /** Aplikacja ucznia w tle (onPause/onStop) – jak po naciśnięciu Home na telefonie. */
+    pauseUserApp() {
+      if (!E.rt || !E.rt.running || E.apps.classList.contains('hidden')) { E.apps.classList.add('hidden'); return; }
+      const act = E.rt.top();
+      if (act) E.rt.lifecycle(act, ['onPause', 'onStop']);
+      E.apps.classList.add('hidden');
+      E.log('I', 'ActivityTaskManager', 'Task moved to background');
+    },
+
+    resumeUserApp() {
+      if (!E.rt || !E.rt.running) { E.run(); return; }
+      CC.systemApps.hide();
+      E.closeRecents();
+      E.home.classList.add('hidden');
+      E.apps.classList.remove('hidden');
+      E.apps.classList.remove('app-enter'); void E.apps.offsetWidth; E.apps.classList.add('app-enter');
+      const act = E.rt.top();
+      if (act) { E.showScreen(act); E.rt.lifecycle(act, ['onRestart', 'onStart', 'onResume']); }
+      E.rt.scheduleRelayout();
+    },
+
+    setNight(v) { E.night = v; CC.util.store.set('cc.emu.night', v); E.applyDevice(); E.buildToolbar(); if (E.rt && E.rt.running) E.restart(); },
+    setLocale(code) { E.locale = code; CC.util.store.set('cc.emu.locale', code); E.toast(t('emu.langChanged')); if (E.rt && E.rt.running) E.restart(); else E.showHome(); },
 
     volume(d) {
       E.vol = CC.util.clamp((E.vol ?? 7) + d, 0, 15);
@@ -209,6 +272,7 @@
 
     /* ---------- Urządzenie / skalowanie ---------- */
     size() {
+      if (E.nativeSize) return E.nativeSize;
       const d = CC.deviceById(E.device);
       return E.landscape ? { w: d.h, h: d.w } : { w: d.w, h: d.h };
     },
@@ -224,20 +288,23 @@
       E.frame.style.borderRadius = (d.radius + 10) + 'px';
       E.screen.classList.toggle('night', E.night);
       E.fit();
+      // nowy rozmiar ekranu → ponowny układ widoków działającej aplikacji
+      if (E.rt && E.rt.running) { E.rt.scheduleRelayout(); setTimeout(() => E.rt && E.rt.running && E.rt.scheduleRelayout(), 60); }
     },
 
     fit() {
       if (!E.stage) return;
       const s = E.size();
-      const pad = E.fullscreen ? 8 : 28;
+      const pad = E.nativeSize ? 0 : (E.fullscreen ? 8 : 28);
       const sw = E.stage.clientWidth - pad, sh = E.stage.clientHeight - pad;
       if (sw <= 0 || sh <= 0) return;
-      const scale = Math.min(1.4, sw / (s.w + 20), sh / (s.h + 20));
+      const scale = E.nativeSize ? 1 : Math.min(1.4, sw / (s.w + 20), sh / (s.h + 20));
       E.frame.style.transform = `scale(${scale})`;
-      E.frame.style.width = (s.w + 20) + 'px';
-      E.frame.style.height = (s.h + 20) + 'px';
-      E.frame.style.marginLeft = ((sw - (s.w + 20) * scale) / 2 + pad / 2) + 'px';
-      E.frame.style.marginTop = (Math.max(0, (sh - (s.h + 20) * scale) / 2) + pad / 2) + 'px';
+      const fr = E.nativeSize ? 0 : 20;
+      E.frame.style.width = (s.w + fr) + 'px';
+      E.frame.style.height = (s.h + fr) + 'px';
+      E.frame.style.marginLeft = Math.max(0, (sw - (s.w + fr) * scale) / 2 + pad / 2) + 'px';
+      E.frame.style.marginTop = (Math.max(0, (sh - (s.h + fr) * scale) / 2) + pad / 2) + 'px';
     },
 
     tickClock() {
@@ -254,7 +321,10 @@
 
     /* ---------- Ekran startowy (launcher) ---------- */
     showHome() {
-      E.apps.innerHTML = '';
+      E.closeRecents();
+      if (CC.systemApps) CC.systemApps.hide();
+      if (!(E.rt && E.rt.running)) E.apps.innerHTML = '';
+      E.apps.classList.add('hidden');
       E.home.classList.remove('hidden');
       E.home.innerHTML = '';
       const R = CC.renderer.createContext({ night: E.night });
@@ -263,21 +333,21 @@
       const d = new Date();
       E.home.append(
         h('div', { class: 'home-clock' }, String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')),
-        h('div', { class: 'home-date' }, d.toLocaleDateString(CC.i18n.lang === 'pl' ? 'pl-PL' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' })),
+        h('div', { class: 'home-date' }, d.toLocaleDateString(CC.i18n.lang, { weekday: 'long', day: 'numeric', month: 'long' })),
+        h('button', { class: 'home-search', onclick: () => CC.systemApps.launch('chrome') }, h('span', { html: icon('search', 16) }), h('span', null, t('chr.placeholder'))),
         h('div', { class: 'home-grid' },
-          h('button', { class: 'home-app', onclick: () => E.run() },
+          h('button', { class: 'home-app user' + (E.rt && E.rt.running ? ' running' : ''), title: name, onclick: () => (E.rt && E.rt.running ? E.resumeUserApp() : E.run()) },
             iconUrl ? h('img', { src: iconUrl, alt: '' }) : h('span', { class: 'home-ic' }),
             h('span', null, name)),
-          h('div', { class: 'home-app fake' }, h('span', { class: 'home-ic c1' }), h('span', null, 'Chrome')),
-          h('div', { class: 'home-app fake' }, h('span', { class: 'home-ic c2' }), h('span', null, t('emu.settings'))),
-          h('div', { class: 'home-app fake' }, h('span', { class: 'home-ic c3' }), h('span', null, t('emu.camera')))
+          ...CC.systemApps.homeIcons().map(a => h('button', { class: 'home-app', title: a.title, onclick: () => CC.systemApps.launch(a.id) }, a.icon, h('span', null, a.title)))
         ),
         h('div', { class: 'home-hint' }, t('emu.homeHint'))
       );
     },
 
     goHome() {
-      if (E.rt && E.rt.running) { E.stop(true); E.log('I', 'ActivityManager', 'Home pressed – activity stopped'); }
+      E.closeTopOverlay();
+      if (E.userFront()) E.pauseUserApp();
       E.showHome();
     },
 
@@ -287,7 +357,10 @@
       E.closeAllOverlays();
       E.pid = 1000 + Math.floor(Math.random() * 30000);
       E.home.classList.add('hidden');
+      E.closeRecents();
+      if (CC.systemApps) CC.systemApps.hide();
       E.apps.innerHTML = '';
+      E.apps.classList.remove('hidden');
       CC.bus.emit('run:state', 'starting');
       E.log('I', 'Zygote', `Process ${CC.project.data.pkg} created, pid ${E.pid}`);
       const ok = E.rt.start();
@@ -305,7 +378,12 @@
       CC.bus.emit('run:state', 'stopped');
     },
 
-    back() { if (E.rt && E.rt.running) E.rt.back(); else E.closeTopOverlay(); },
+    back() {
+      if (E.overlays.querySelector('.emu-recents')) { E.closeRecents(); return; }
+      if (E.closeTopOverlay()) return;
+      if (CC.systemApps && CC.systemApps.current) { CC.systemApps.back(); return; }
+      if (E.userFront()) { E.rt.back(); return; }
+    },
 
     /* ---------- API dla AndroidRuntime ---------- */
     log(level, tag, msg) {
@@ -323,6 +401,8 @@
 
     showScreen(act) {
       [...E.apps.children].forEach(c => c.classList.toggle('hidden', c !== act.screen));
+      if (CC.systemApps && CC.systemApps.current) CC.systemApps.hide();
+      E.apps.classList.remove('hidden');
       E.home.classList.add('hidden');
       E.updateActionBar(act);
     },
@@ -418,7 +498,9 @@
 
     externalIntent(it) {
       const data = it.data ? CC.kotlin.kStr(it.data) : '';
-      if (/VIEW/.test(it.action) && /^https?:/.test(data)) { E.toast(t('emu.openingUrl', { url: data })); window.open(data, '_blank', 'noopener'); }
+      if (/VIEW/.test(it.action) && /^https?:/.test(data)) { E.pauseUserApp(); CC.systemApps.launch('chrome', data); }
+      else if (/IMAGE_CAPTURE|STILL_IMAGE/.test(it.action)) { E.pauseUserApp(); CC.systemApps.launch('camera'); }
+      else if (/SETTINGS/.test(it.action)) { E.pauseUserApp(); CC.systemApps.launch('settings'); }
       else if (/DIAL|CALL/.test(it.action)) E.toast(t('emu.dialer', { n: data.replace('tel:', '') }));
       else if (/SEND/.test(it.action)) E.dialog({ title: t('emu.share'), message: CC.kotlin.kStr(it.extras.get('android.intent.extra.TEXT') ?? ''), buttons: [{ kind: 'positive', text: 'OK' }] }, () => {});
       else E.toast(t('emu.noActivity'));

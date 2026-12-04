@@ -42,21 +42,39 @@
 
     get files() { return P.data ? P.data.files : {}; },
 
-    init() {
-      const saved = CC.util.store.get(KEY, null);
-      if (saved && saved.files) P.data = saved;
-      else P.data = CC.templates.create({ template: 'counter' });
+    /** Wczytuje bieżący projekt z IndexedDB (z migracją ze starego zapisu w localStorage). */
+    async init() {
+      const S = CC.projectStore;
+      let data = null;
+      const id = S.currentId();
+      if (id) { try { data = await S.get(id); } catch { data = null; } }
+      if (!data) {
+        const legacy = CC.util.store.get(KEY, null);
+        if (legacy && legacy.files) { data = legacy; data.id = data.id || S.newId(); }
+      }
+      if (!data) { data = CC.templates.create({ template: 'counter' }); data.id = S.newId(); }
+      if (!data.id) data.id = S.newId();
+      P.data = data;
+      S.setCurrentId(data.id);
+      await S.put(data);
+      try { localStorage.removeItem(KEY); } catch { /* */ }
       CC.bus.emit('project:loaded', P.data);
     },
 
+    /** Zastępuje bieżący projekt (nowy, zaimportowany lub otwarty z listy). */
     replace(data) {
+      if (!data.id) data.id = CC.projectStore.newId();
       P.data = data;
       resCache.clear();
+      CC.projectStore.setCurrentId(data.id);
       P.saveNow();
       CC.bus.emit('project:loaded', P.data);
     },
 
-    saveNow() { CC.util.store.set(KEY, P.data); CC.bus.emit('project:saved'); },
+    saveNow() {
+      if (!P.data || P.readonly) return;
+      CC.projectStore.put(P.data).then(() => CC.bus.emit('project:saved')).catch(e => CC.bus.emit('status', 'Save error: ' + e.message));
+    },
     save: CC.util.debounce(() => P.saveNow(), 600),
 
     get(path) { return P.files[path]; },

@@ -17,8 +17,9 @@
       return [
         ['menu.file', [
           { label: t('menu.newProject'), fn: A.newProject },
+          { label: t('menu.myProjects'), key: 'Ctrl+Shift+O', fn: A.myProjects },
           { label: t('menu.openZip'), fn: A.openZip },
-          { label: t('menu.exportZip'), key: '', fn: () => CC.exporter.exportZip() },
+          { label: t('menu.exportZip'), key: '', fn: () => CC.exporter.exportDialog() },
           { label: t('menu.exportFile'), disabled: !CC.tabs.active, fn: () => CC.exporter.exportFile(CC.tabs.active) },
           '-',
           { label: t('new.activity'), fn: A.newActivity },
@@ -38,10 +39,15 @@
           '-',
           { label: t('menu.format'), key: 'Ctrl+Alt+L', fn: () => { const x = tab(); if (x && x.code) x.code.format(); } },
           { label: t('menu.comment'), key: 'Ctrl+/', fn: () => { const x = tab(); if (x && x.code) x.code.toggleComment(); } },
-          { label: t('menu.complete'), key: 'Ctrl+Space', fn: () => { const x = tab(); if (x && x.code) { x.code.focus(); x.code.complete(true); } } }
+          { label: t('menu.complete'), key: 'Ctrl+Space', fn: () => { const x = tab(); if (x && x.code) { x.code.focus(); x.code.complete(true); } } },
+          '-',
+          { label: t('menu.find'), key: 'Ctrl+F', disabled: !(tab() && tab().code), fn: () => { const x = tab(); if (x && x.code) x.code.openFind(false); } },
+          { label: t('menu.replace'), key: 'Ctrl+R', disabled: !(tab() && tab().code), fn: () => { const x = tab(); if (x && x.code) x.code.openFind(true); } },
+          { label: t('menu.findInFiles'), key: 'Ctrl+Shift+F', fn: () => A.findInFiles() },
+          { label: t('menu.gotoDecl'), key: 'Ctrl+B', disabled: !(tab() && tab().code), fn: () => { const x = tab(); if (x && x.code) x.code.gotoDecl(); } }
         ]],
         ['menu.view', [
-          { label: 'Project', fn: () => document.getElementById('leftPanel').classList.toggle('hidden') },
+          { label: 'Project', key: 'Alt+1', fn: () => document.getElementById('btnProject').click() },
           { label: 'Logcat', fn: () => CC.tools.toggle('logcat') },
           { label: 'Build', fn: () => CC.tools.toggle('build') },
           { label: 'Problems', fn: () => CC.tools.toggle('problems') },
@@ -49,11 +55,21 @@
           { label: 'Running Devices', fn: () => CC.tools.toggle('running') },
           { label: 'Device Manager', fn: () => CC.tools.toggle('devices') },
           '-',
+          { label: t('menu.fontBigger'), key: 'Ctrl++', fn: () => CC.editorFont.set(CC.editorFont.size + 1) },
+          { label: t('menu.fontSmaller'), key: 'Ctrl+-', fn: () => CC.editorFont.set(CC.editorFont.size - 1) },
+          { label: t('menu.fontReset') + ` (${CC.editorFont.size}px)`, key: 'Ctrl+0', fn: () => CC.editorFont.set(13) },
+          { label: (CC.editorFont.ghost ? '✓ ' : '') + t('menu.ghost'), fn: () => CC.editorFont.setGhost(!CC.editorFont.ghost) },
+          '-',
+          { label: t('menu.toggleToolbar'), fn: () => APP.toggleChrome('toolbar') },
+          { label: t('menu.focusMode'), key: 'Ctrl+Shift+F12', fn: () => APP.focusMode() },
+          { label: t('menu.fullscreen'), key: 'F11', fn: () => APP.fullscreen() },
+          { label: t('menu.resetLayout'), fn: () => APP.resetLayout() },
+          '-',
           { label: t('menu.toggleTheme'), fn: () => CC.theme.toggle() }
         ]],
         ['menu.build', [
-          { label: 'Make Project', key: 'Ctrl+F9', fn: () => CC.device.make() },
-          { label: 'Build APK', fn: () => CC.device.buildApk() },
+          { label: t('build.validate'), key: 'Ctrl+F9', fn: () => CC.device.make() },
+          { label: t('build.prepareApk'), fn: () => CC.device.buildApk() },
           { label: t('menu.clean'), fn: () => { CC.tools.logs = []; CC.tools.renderLogs(); CC.device.make(); } }
         ]],
         ['menu.run', [
@@ -70,6 +86,7 @@
           { label: t('menu.extended'), fn: () => { CC.tools.show('running'); CC.emulator.extended.classList.remove('hidden'); } }
         ]],
         ['menu.help', [
+          { label: t('menu.gettingStarted'), fn: () => APP.onboarding(true) },
           { label: t('menu.shortcuts'), fn: A.shortcuts },
           { label: t('menu.kotlinDocs'), fn: () => window.open('https://kotlinlang.org/docs/home.html', '_blank', 'noopener') },
           { label: t('menu.androidDocs'), fn: () => window.open('https://developer.android.com/develop', '_blank', 'noopener') },
@@ -82,6 +99,20 @@
     buildMenubar() {
       const bar = document.getElementById('menubar');
       bar.innerHTML = '';
+      // wąski ekran: jedno menu „☰” zamiast paska
+      const burger = h('button', { class: 'menu-btn menu-burger', title: 'Menu', html: '☰' });
+      burger.addEventListener('click', e => {
+        const r = burger.getBoundingClientRect();
+        const all = [];
+        APP.menus().forEach(([key, items], i) => {
+          if (i) all.push('-');
+          all.push({ label: '▸ ' + t(key), disabled: true });
+          items.forEach(it => all.push(it));
+        });
+        CC.ui.menu(r.left, r.bottom + 2, all);
+        e.stopPropagation();
+      });
+      bar.appendChild(burger);
       APP.menus().forEach(([key, items]) => {
         const b = h('button', { class: 'menu-btn' }, t(key));
         b.addEventListener('click', e => {
@@ -120,8 +151,8 @@
         target,
         h('button', { class: 'icon-btn run' + (running ? ' rerun' : ''), id: 'btnRun', title: (running ? t('run.rerun') : t('run.runApp')) + ' (Shift+F10)', html: icon(running ? 'sync' : 'run', 16), onclick: () => CC.actions.run() }),
         h('button', { class: 'icon-btn', id: 'btnStop', title: t('run.stop') + ' (Ctrl+F2)', html: icon('stop', 14), disabled: !running, onclick: () => CC.actions.stop() }),
-        h('button', { class: 'icon-btn', title: 'Make Project (Ctrl+F9)', html: icon('hammer', 16), onclick: () => CC.device.make() }),
-        h('button', { class: 'icon-btn', title: t('menu.exportZip'), html: icon('download', 16), onclick: () => CC.exporter.exportZip() }),
+        h('button', { class: 'icon-btn', title: t('build.validate') + ' (Ctrl+F9)', html: icon('hammer', 16), onclick: () => CC.device.make() }),
+        h('button', { class: 'icon-btn', title: t('menu.exportZip'), html: icon('download', 16), onclick: () => CC.exporter.exportDialog() }),
         h('span', { class: 'tb-sep' }),
         APP.langSwitch(),
         h('button', { class: 'icon-btn', id: 'btnTheme', title: t('theme.toggle'), onclick: () => CC.theme.toggle() })
@@ -129,14 +160,78 @@
       CC.theme.apply();
     },
 
+    /** Pokaż/ukryj elementy interfejsu. */
+    toggleChrome(part) {
+      const st = CC.util.store.get('cc.chrome', {});
+      st[part] = !st[part];
+      CC.util.store.set('cc.chrome', st);
+      APP.applyChrome();
+    },
+    applyChrome() {
+      const st = CC.util.store.get('cc.chrome', {});
+      document.body.classList.toggle('no-toolbar', !!st.toolbar);
+      document.body.classList.toggle('focus-mode', !!st.focus);
+      requestAnimationFrame(() => { CC.emulator.fit && CC.emulator.fit(); const tb = CC.tabs.current(); if (tb && tb.layout) tb.layout.canvas.applyZoom(); });
+    },
+    /** Tryb skupienia: tylko edytor (bez paneli bocznych i dolnych). */
+    focusMode() {
+      const st = CC.util.store.get('cc.chrome', {});
+      st.focus = !st.focus;
+      CC.util.store.set('cc.chrome', st);
+      const left = document.getElementById('leftPanel');
+      if (st.focus) {
+        st.prev = { left: !left.classList.contains('hidden'), right: CC.tools.rightOpen, bottom: CC.tools.bottomOpen };
+        if (!left.classList.contains('hidden')) document.getElementById('btnProject').click();
+        CC.tools.rightOpen = false; CC.tools.bottomOpen = false; CC.tools.apply();
+      } else if (st.prev) {
+        if (st.prev.left && left.classList.contains('hidden')) document.getElementById('btnProject').click();
+        CC.tools.rightOpen = st.prev.right; CC.tools.bottomOpen = st.prev.bottom; CC.tools.apply();
+      }
+      CC.util.store.set('cc.chrome', st);
+      APP.applyChrome();
+    },
+    fullscreen() {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+    },
+    resetLayout() {
+      ['cc.chrome', 'cc.le.collapsed', 'cc.leftHidden', 'cc.size.left', 'cc.size.right', 'cc.size.bottom', 'cc.tool.rightOpen', 'cc.tool.bottomOpen'].forEach(k => CC.util.store.set(k, null));
+      try { Object.keys(localStorage).filter(k => /^cc\.(size|split)/.test(k)).forEach(k => localStorage.removeItem(k)); } catch { /* */ }
+      location.reload();
+    },
+
+    /** Jak zacząć – krótki przewodnik (pierwsze uruchomienie lub Pomoc). */
+    onboarding(force) {
+      if (!force && CC.util.store.get('cc.onboarded', false)) return;
+      const steps = ['1', '2', '3', '4', '5'].map(n => h('li', null, h('b', null, t('ob.s' + n + '.t')), h('span', null, t('ob.s' + n + '.d'))));
+      const body = h('div', { class: 'onboarding' },
+        h('img', { src: 'assets/icons/logo.svg', width: 64, height: 64, alt: '' }),
+        h('h2', { class: 'brand-title' }, 'CappyCoder ', h('span', { class: 'brand-android' }, 'Android')),
+        h('p', null, t('ob.intro')),
+        h('ol', null, ...steps),
+        h('p', { class: 'hint' }, t('ob.tip')));
+      CC.ui.dialog({ title: t('ob.title'), body, wide: true, buttons: [{ label: t('menu.newProject'), onClick: () => CC.actions.newProject() }, { label: t('ob.start'), primary: true }], onClose: () => CC.util.store.set('cc.onboarded', true) });
+    },
+
+    /** Przełącznik języka: PL | EN zawsze widoczne, pozostałe (DE/ES/UK) w rozwijanym menu. */
     langSwitch() {
       const seg = h('div', { class: 'lang-switch', role: 'group', 'aria-label': 'Language' });
-      ['pl', 'en'].forEach((l, i) => {
-        if (i) seg.appendChild(h('span', { class: 'lang-sep' }, '|'));
-        const b = h('button', { class: 'lang-btn' + (CC.i18n.lang === l ? ' on' : ''), 'aria-pressed': String(CC.i18n.lang === l) }, l.toUpperCase());
+      const NAMES = { pl: 'Polski', en: 'English', de: 'Deutsch', es: 'Español', uk: 'Українська' };
+      const cur = CC.i18n.lang;
+      const btn = (l, label, cls) => {
+        const b = h('button', { class: 'lang-btn' + (cur === l ? ' on' : '') + (cls ? ' ' + cls : ''), 'aria-pressed': String(cur === l), title: NAMES[l] || '' }, label || l.toUpperCase());
         b.addEventListener('click', () => CC.i18n.set(l));
-        seg.appendChild(b);
+        return b;
+      };
+      seg.append(btn('pl'), h('span', { class: 'lang-sep' }, '|'), btn('en'), h('span', { class: 'lang-sep' }, '|'));
+      const extra = ['de', 'es', 'uk'].filter(l => CC.i18nDicts[l]);
+      const more = h('button', { class: 'lang-btn lang-more' + (extra.includes(cur) ? ' on' : ''), title: 'Deutsch · Español · Українська', 'aria-haspopup': 'menu' }, (extra.includes(cur) ? cur.toUpperCase() : '•••') + ' ▾');
+      more.addEventListener('click', e => {
+        const r = more.getBoundingClientRect();
+        CC.ui.menu(r.left, r.bottom + 2, extra.map(l => ({ label: (cur === l ? '✓ ' : '') + l.toUpperCase() + ' – ' + NAMES[l], fn: () => CC.i18n.set(l) })));
+        e.stopPropagation();
       });
+      seg.appendChild(more);
       return seg;
     },
 
@@ -160,6 +255,10 @@
         else if (mod && e.key === 'F9') { e.preventDefault(); CC.device.make(); }
         else if (mod && e.key === 's' && !e.target.closest('.ce')) { e.preventDefault(); CC.project.saveNow(); CC.bus.emit('status', t('status.saved')); }
         else if (e.altKey && e.key === '6') { e.preventDefault(); CC.tools.toggle('logcat'); }
+        else if (e.altKey && e.key === '1') { e.preventDefault(); document.getElementById('btnProject').click(); }
+        else if (mod && e.shiftKey && (e.key === 'o' || e.key === 'O')) { e.preventDefault(); CC.actions.myProjects(); }
+        else if (mod && e.shiftKey && (e.key === 'f' || e.key === 'F') && !e.target.closest('.ce')) { e.preventDefault(); CC.actions.findInFiles(); }
+        else if (mod && e.shiftKey && e.key === 'F12') { e.preventDefault(); APP.focusMode(); }
       });
     },
 
@@ -178,7 +277,19 @@
         return;
       }
       CC.emulator.init(host.querySelector('.phone-emu'), { fullscreen: true });
-      CC.emulator.device = window.innerWidth > 900 ? 'tablet' : 'medium';
+      // na telefonie: bez ramki urządzenia, rozmiar = ekran przeglądarki
+      const native = window.innerWidth < 900;
+      host.classList.toggle('native', native);
+      const fitNative = () => {
+        if (!native) return;
+        const tb = host.querySelector('.emu-toolbar');
+        const foot = host.querySelector('.footer');
+        CC.emulator.nativeSize = { w: window.innerWidth, h: Math.max(320, window.innerHeight - (tb ? tb.offsetHeight : 0) - (foot ? foot.offsetHeight : 0)) };
+        CC.emulator.applyDevice();
+      };
+      CC.emulator.device = native ? 'medium' : (window.innerWidth > 1300 ? 'tablet' : 'medium');
+      fitNative();
+      window.addEventListener('resize', fitNative);
       CC.emulator.applyDevice();
       CC.emulator.state.realSensors = false;
       host.querySelector('.phone-start').addEventListener('click', () => {
@@ -188,17 +299,18 @@
       });
     },
 
-    start() {
+    async start() {
       CC.theme.apply();
       document.documentElement.lang = CC.i18n.lang;
       CC.i18n.apply(document);
       const hash = location.hash;
       if (hash.startsWith('#run=')) { APP.phoneMode(hash.slice(5)); return; }
-      CC.project.init();
+      await CC.project.init();
       CC.projectTree.init(document.getElementById('projectTree'));
       CC.tabs.init(document.getElementById('tabBar'), document.getElementById('editorHost'));
       CC.emulator.init(document.getElementById('paneRunning'));
       CC.tools.init();
+      CC.wings.init();
       APP.buildMenubar();
       APP.buildToolbar();
       APP.statusBar();
@@ -213,7 +325,7 @@
       CC.bus.emit('logcat', { level: 'I', tag: 'CappyCoder', msg: 'CappyCoder Android ready · Kotlin ' + CC.versions.kotlin, pid: 0, time: new Date() });
       const btnProject = document.getElementById('btnProject');
       const left = document.getElementById('leftPanel');
-      if (CC.util.store.get('cc.leftHidden', false)) { left.classList.add('hidden'); btnProject.classList.remove('on'); }
+      if (CC.util.store.get('cc.leftHidden', false) || window.innerWidth <= 820) { left.classList.add('hidden'); btnProject.classList.remove('on'); }
       btnProject.addEventListener('click', () => {
         left.classList.toggle('hidden');
         btnProject.classList.toggle('on', !left.classList.contains('hidden'));
@@ -221,6 +333,8 @@
         const tab = CC.tabs.current(); if (tab && tab.layout) requestAnimationFrame(() => tab.layout.canvas.applyZoom());
       });
       document.getElementById('emptyNewActivity').addEventListener('click', CC.actions.newActivity);
+      APP.applyChrome();
+      setTimeout(() => APP.onboarding(false), 600);
       document.getElementById('emptyRun').addEventListener('click', CC.actions.run);
     }
   };

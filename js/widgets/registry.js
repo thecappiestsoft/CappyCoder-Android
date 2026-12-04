@@ -236,6 +236,20 @@
 
     paletteItem(id) { return PALETTE.find(p => p.id === id); },
 
+    /** Układ do <include>: inny niż edytowany; gdy brak – tworzy content_main.xml. */
+    includeTarget() {
+      const cur = CC.tabs && CC.tabs.active ? (/\/layout[\w-]*\/(\w+)\.xml$/.exec(CC.tabs.active) || [])[1] : null;
+      const other = CC.project.layouts().find(l => l !== cur && !/^activity_/.test(l)) || CC.project.layouts().find(l => l !== cur && !CC.project.activityOfLayout(l));
+      if (other) return other;
+      let name = 'content_main', i = 2;
+      while (CC.project.layouts().includes(name)) name = 'content_main' + i++;
+      const NS = 'xmlns:android="http://schemas.android.com/apk/res/android"';
+      CC.project.set(CC.project.layoutPath(name), `<?xml version="1.0" encoding="utf-8"?>\n<LinearLayout ${NS}\n    android:layout_width="match_parent"\n    android:layout_height="wrap_content"\n    android:orientation="vertical"\n    android:padding="16dp">\n\n    <TextView\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="@string/app_name" />\n\n</LinearLayout>\n`, 'designer');
+      CC.bus.emit('files:structure');
+      CC.bus.emit('status', CC.t('status.createdInclude', { name }));
+      return name;
+    },
+
     /** Tworzy węzeł z pozycji palety (z unikalnym id). */
     createNode(item, root) {
       const make = (spec, withId) => {
@@ -250,6 +264,7 @@
         return node;
       };
       const node = make(item, true);
+      if (item.tag === 'include') node.attrs.layout = '@layout/' + CC.widgets.includeTarget();
       (item.children || []).forEach(c => {
         // każde dziecko dostaje własne unikalne id (liczone z już dodanymi)
         const tmpRoot = { uid: 'tmp', tag: 'x', attrs: {}, children: [root, node] };

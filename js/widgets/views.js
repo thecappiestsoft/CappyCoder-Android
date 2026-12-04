@@ -427,7 +427,7 @@
     render(R, node) {
       const style = node.attrs.style || '';
       const horizontal = /Horizontal/.test(style) || /Linear/.test(node.tag);
-      const max = parseFloat(A(node, 'max') || '100');
+      let max = parseFloat(A(node, 'max') || '100');
       let progress = parseFloat(at(R, node, 'progress') || '0');
       const indeterminate = A(node, 'indeterminate') === 'true' || (!horizontal && A(node, 'indeterminate') !== 'false' && !/Circular/.test(node.tag)) || (/Circular/.test(node.tag) && A(node, 'indeterminate') === 'true');
       if (horizontal) {
@@ -436,7 +436,7 @@
         el.appendChild(fill);
         const set = v => { progress = v; fill.style.width = (Math.max(0, Math.min(1, v / max)) * 100) + '%'; };
         set(progress);
-        el.cc = { getProgress: () => progress, setProgress: set, getMax: () => max };
+        el.cc = { getProgress: () => progress, setProgress: set, getMax: () => max, setMax: m => { max = +m || 100; set(progress); } };
         return { el };
       }
       const el = h('div', { class: 'w-progress-c' + (indeterminate ? ' spin' : '') });
@@ -444,7 +444,7 @@
       const arc = el.querySelector('.arc');
       const set = v => { progress = v; const c = 2 * Math.PI * 18; arc.style.strokeDasharray = `${indeterminate ? c * 0.7 : c * Math.min(1, v / max)} ${c}`; };
       set(progress);
-      el.cc = { getProgress: () => progress, setProgress: set, getMax: () => max };
+      el.cc = { getProgress: () => progress, setProgress: set, getMax: () => max, setMax: m => { max = +m || 100; set(progress); } };
       return { el };
     }
   });
@@ -452,7 +452,7 @@
   def('SeekBar,Slider,AppCompatSeekBar', {
     render(R, node) {
       const isSlider = /Slider/.test(node.tag);
-      const max = parseFloat(isSlider ? (A(node, 'valueTo') || '100') : (A(node, 'max') || '100'));
+      let max = parseFloat(isSlider ? (A(node, 'valueTo') || '100') : (A(node, 'max') || '100'));
       const min = parseFloat(isSlider ? (A(node, 'valueFrom') || '0') : (A(node, 'min') || '0'));
       const step = parseFloat(A(node, 'stepSize') || '1') || 1;
       let value = parseFloat(isSlider ? (A(node, 'value') || min) : (at(R, node, 'progress') || '0'));
@@ -466,7 +466,7 @@
       input.addEventListener('pointerdown', () => emit(el, 'cc-track', { start: true }));
       input.addEventListener('pointerup', () => emit(el, 'cc-track', { start: false }));
       el.appendChild(input);
-      el.cc = { getProgress: () => value, setProgress: v => { value = +v; input.value = v; paint(); emit(el, 'cc-progress', { progress: value, user: false }); }, getMax: () => max };
+      el.cc = { getProgress: () => value, setProgress: v => { value = +v; input.value = v; paint(); emit(el, 'cc-progress', { progress: value, user: false }); }, getMax: () => max, setMax: m => { max = +m; input.max = max; paint(); } };
       return { el };
     }
   });
