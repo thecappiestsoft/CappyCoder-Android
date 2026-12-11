@@ -94,7 +94,7 @@ window.CC.i18nDicts.uk = {
   'tpl.quiz': 'Вікторина', 'tpl.quiz.desc': 'RadioGroup, data class, рахунок',
   'export.info': 'Виберіть свою версію Android Studio. ZIP містить Gradle Wrapper (gradlew), тож відкриється без додаткового налаштування.',
   'export.prof.legacy': 'Старіша Android Studio (Hedgehog – Koala)', 'export.prof.legacy.desc': 'AGP 8.2 · Kotlin 1.9 · API 34',
-  'export.prof.modern': 'Android Studio Ladybug або новіша (рекомендовано)', 'export.prof.modern.desc': 'AGP 8.7 · Kotlin 2.0 · API 35',
+  'export.prof.modern': 'Android Studio Ladybug 2024.2', 'export.prof.modern.desc': 'AGP 8.7 · Kotlin 2.0 · API 35',
   'export.prof.newest': 'Найновіша Android Studio (Narwhal 2025.1+)', 'export.prof.newest.desc': 'AGP 8.13 · Kotlin 2.2 · API 36',
   'export.hasErrors': 'У проєкті є помилки ({n}) – Android Studio не скомпілює його, доки їх не виправлено.', 'export.noErrors': 'Помилок не знайдено – проєкт має зібратися в Android Studio.',
   'export.includes': 'Усередині: Gradle Wrapper, тести, .gitignore, README і workflow GitHub Actions, що збирає APK.', 'export.showProblems': 'Показати проблеми',
@@ -154,5 +154,10 @@ window.CC.i18nDicts.uk = {
   'clk.clock': 'Годинник', 'clk.stopwatch': 'Секундомір', 'clk.timer': 'Таймер', 'clk.start': 'Старт', 'clk.stop': 'Стоп', 'clk.lap': 'Коло', 'clk.reset': 'Скинути', 'clk.timeUp': 'Час вийшов!',
   'dev.qrHint': 'Відскануйте камерою телефона, щоб відкрити попередній перегляд застосунку.', 'dev.qrTooLong': 'Посилання задовге для QR-коду ({n} символів) – скопіюйте його або поділіться ним.',
   'dm.create': 'Створити пристрій', 'dm.createBtn': 'Створити', 'dm.preset': 'Профіль', 'dm.width': 'Ширина (dp)', 'dm.height': 'Висота (dp)', 'dm.radius': 'Радіус кутів',
-  'dm.createHint': 'Пристрій з’явиться у списку пристроїв і в емуляторі.', 'dm.delete': 'Видалити пристрій'
+  'dm.createHint': 'Пристрій з’явиться у списку пристроїв і в емуляторі.', 'dm.delete': 'Видалити пристрій',
+  'export.prof.studio': 'Android Studio Meerkat / 2025 (рекомендовано – як новий порожній проєкт)', 'export.prof.custom': 'Моя Android Studio (підібрано)', 'export.prof.custom.short': 'з вашого класу',
+  'export.match': 'Підібрати під мою Android Studio…', 'export.matchHint': 'Завантажте ZIP порожнього проєкту, створеного в Android Studio, – експорт використає точно ті самі версії Gradle, AGP і Kotlin.',
+  'export.matchFail': 'Не знайдено gradle/libs.versions.toml або gradle-wrapper.properties. Завантажте ZIP цілого порожнього проєкту Android Studio.',
+  'export.matched': 'Підібрано: AGP {agp}, Gradle {gradle}, Kotlin {kotlin}, API {api}',
+  'export.openHint': 'В Android Studio: File → Open… і виберіть папку, де лежить settings.gradle.kts (після розпакування – не батьківську папку).'
 };

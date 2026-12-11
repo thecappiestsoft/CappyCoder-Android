@@ -1,6 +1,7 @@
 /*
  * project/templates.js – szablony nowych projektów oraz pliki Gradle/zasoby
- * zgodne z Android Studio (AGP 8.7, Kotlin 2.0, Gradle 8.9, compileSdk 35).
+ * zgodne z Android Studio (domyślnie jak pusty projekt z Android Studio: AGP 8.10.1, Gradle 8.11.1,
+ * Kotlin 2.0.21, compileSdk 35, Java 11).
  */
 (function () {
   'use strict';
@@ -8,22 +9,33 @@
 
   /*
    * Profile zgodności – wybierane przy eksporcie (Android Studio sprawdza wersję wtyczki AGP):
-   *  modern – Android Studio Ladybug 2024.2 i nowsze (domyślny, sprawdzony w Android Studio),
+   *  studio – domyślny: te same wersje narzędzi co nowy pusty projekt w Android Studio Meerkat
+   *           (AGP 8.10.1, Gradle 8.11.1) – Gradle i AGP są już w pamięci podręcznej Android Studio,
+   *  custom – wersje odczytane z pustego projektu z Twojego Android Studio („Dopasuj do mojego Android Studio”),
+   *  modern – Android Studio Ladybug 2024.2 i nowsze,
    *  newest – Android Studio Narwhal 2025.1 i nowsze (API 36, Kotlin 2.2, Gradle 8.14),
-   *  legacy – Android Studio Hedgehog 2023.1 – Koala 2024.1 (AGP 8.2, JDK 17).
+   *  legacy – Android Studio Hedgehog 2023.1 – Koala 2024.1 (AGP 8.2; Gradle 8.5, bo starszy nie działa z JDK 21).
    */
   const PROFILES = CC.profiles = {
-    legacy: { id: 'legacy', agp: '8.2.2', kotlin: '1.9.22', gradle: '8.2.1', compileSdk: 34, targetSdk: 34, coreKtx: '1.12.0', appcompat: '1.6.1', material: '1.11.0', constraint: '2.1.4', activity: '1.8.2', junit: '4.13.2', androidxJunit: '1.1.5', espresso: '3.5.1', kotlinDsl: 'options', studio: 'Hedgehog 2023.1 – Koala 2024.1' },
+    studio: { id: 'studio', agp: '8.10.1', kotlin: '2.0.21', gradle: '8.11.1', compileSdk: 35, targetSdk: 35, coreKtx: '1.15.0', appcompat: '1.7.0', material: '1.12.0', constraint: '2.2.0', activity: '1.9.3', junit: '4.13.2', androidxJunit: '1.2.1', espresso: '3.6.1', kotlinDsl: 'options', jvm: '11', studio: 'Meerkat 2024.3.2+ / 2025' },
+    legacy: { id: 'legacy', agp: '8.2.2', kotlin: '1.9.22', gradle: '8.5', compileSdk: 34, targetSdk: 34, coreKtx: '1.12.0', appcompat: '1.6.1', material: '1.11.0', constraint: '2.1.4', activity: '1.8.2', junit: '4.13.2', androidxJunit: '1.1.5', espresso: '3.5.1', kotlinDsl: 'options', studio: 'Hedgehog 2023.1 – Koala 2024.1' },
     modern: { id: 'modern', agp: '8.7.3', kotlin: '2.0.21', gradle: '8.9', compileSdk: 35, targetSdk: 35, coreKtx: '1.15.0', appcompat: '1.7.0', material: '1.12.0', constraint: '2.2.0', activity: '1.9.3', junit: '4.13.2', androidxJunit: '1.2.1', espresso: '3.6.1', kotlinDsl: 'options', studio: 'Ladybug 2024.2+' },
     newest: { id: 'newest', agp: '8.13.0', kotlin: '2.2.20', gradle: '8.14.3', compileSdk: 36, targetSdk: 36, coreKtx: '1.16.0', appcompat: '1.7.0', material: '1.12.0', constraint: '2.2.1', activity: '1.10.1', junit: '4.13.2', androidxJunit: '1.2.1', espresso: '3.6.1', kotlinDsl: 'compilerOptions', studio: 'Narwhal 2025.1+' }
   };
-  const V = CC.versions = PROFILES.modern;
+  // profil „Mój Android Studio” zapisany po wczytaniu pustego projektu z pracowni
+  try { const c = JSON.parse(localStorage.getItem('cc.profile.custom') || 'null'); if (c && c.agp) PROFILES.custom = Object.assign({}, c, { id: 'custom' }); } catch (e) { /* */ }
+  const V = CC.versions = PROFILES.studio;
+  /** Domyślny profil eksportu: ostatnio użyty, „Mój Android Studio” albo „studio”. */
+  CC.defaultProfile = () => {
+    const last = (() => { try { return JSON.parse(localStorage.getItem('cc.export.profile') || 'null'); } catch (e) { return null; } })();
+    return (last && PROFILES[last]) ? last : (PROFILES.custom ? 'custom' : 'studio');
+  };
 
   const pkgPath = pkg => pkg.replace(/\./g, '/');
   const appSrc = 'app/src/main';
 
   function gradleFiles(p, V) {
-    V = V || PROFILES.modern;
+    V = V || PROFILES.studio;
     return {
       'settings.gradle.kts':
 `pluginManagement {
@@ -394,7 +406,9 @@ class ExampleInstrumentedTest {
       let t = ab.replace(/compileSdk\s*=\s*\d+/, `compileSdk = ${prof.compileSdk}`).replace(/targetSdk\s*=\s*\d+/, `targetSdk = ${prof.targetSdk}`);
       // kotlinOptions ↔ kotlin { compilerOptions } (Kotlin 2.2 nie akceptuje już kotlinOptions)
       t = t.replace(/\n?\s*kotlinOptions\s*\{[^}]*\}\n?/, '\n').replace(/\n?kotlin\s*\{\s*compilerOptions\s*\{[^}]*\}\s*\}\n?/, '\n');
-      if (prof.kotlinDsl === 'options') t = t.replace(/(\n\s*buildFeatures\s*\{)/, `\n    kotlinOptions {\n        jvmTarget = "11"\n    }$1`);
+      const jvm = prof.jvm || '11';
+      t = t.replace(/JavaVersion\.VERSION_\d+/g, `JavaVersion.VERSION_${jvm}`);
+      if (prof.kotlinDsl === 'options') t = t.replace(/(\n\s*buildFeatures\s*\{)/, `\n    kotlinOptions {\n        jvmTarget = "${jvm}"\n    }$1`);
       else t = t.replace(/\s*$/, '\n') + kotlinJvmOutside(prof).replace(/^\n/, '');
       out['app/build.gradle.kts'] = t.replace(/\n{3,}/g, '\n\n');
     }
@@ -430,7 +444,7 @@ class ExampleInstrumentedTest {
       const tpl = CC.templateSources[opts.template] || CC.templateSources.counter;
       const commentLang = p.lang === 'en' ? 'en' : 'pl';
       const dir = `${appSrc}/java/${pkgPath(p.pkg)}`;
-      const files = Object.assign({}, gradleFiles(p, PROFILES.modern), resFiles(p), testFiles(p));
+      const files = Object.assign({}, gradleFiles(p, PROFILES.studio), resFiles(p), testFiles(p));
       const acts = tpl.activities || ['MainActivity'];
       files[`${appSrc}/AndroidManifest.xml`] = manifest(p, acts);
       files[`${dir}/MainActivity.kt`] = tpl.kotlin(p, commentLang);
@@ -443,7 +457,7 @@ class ExampleInstrumentedTest {
         if (tpl.arrays) files[`${appSrc}/res/values-pl/arrays.xml`] = arraysXml(tpl.arrays, 1);
       }
       if (tpl.extraFiles) Object.assign(files, tpl.extraFiles(p, commentLang, dir, appSrc));
-      return { ...p, version: 2, profile: 'modern', files };
+      return { ...p, version: 2, profile: CC.defaultProfile(), files };
     },
 
     /** Pliki nowej aktywności (Empty Views Activity). */
@@ -476,7 +490,7 @@ class ${name} : AppCompatActivity() {
 
     /** Pliki dodawane przy eksporcie: Gradle Wrapper, CI, README, .gitignore. */
     exportExtras(p, prof) {
-      const V = prof || PROFILES.modern;
+      const V = prof || PROFILES.studio;
       const W = CC.gradleWrapper;
       const repo = p.name.replace(/[^A-Za-z0-9_-]/g, '-');
       return {
@@ -537,7 +551,7 @@ Profil zgodności / compatibility profile: **Android Studio ${V.studio}**
 (AGP ${V.agp} · Gradle ${V.gradle} · Kotlin ${V.kotlin} · compileSdk ${V.compileSdk})
 
 ## Android Studio
-1. Rozpakuj ZIP. *File → Open…* i wskaż folder **${repo}** (ten, w którym jest \`settings.gradle.kts\`).
+1. Rozpakuj ZIP (*Wyodrębnij wszystkie*). *File → Open…* i wskaż folder **${repo}** – ten, w którym jest \`settings.gradle.kts\` (nie folder nadrzędny!).
    Unzip, then *File → Open…* and select the folder that contains \`settings.gradle.kts\`.
 2. Poczekaj na *Gradle Sync* (pierwszy raz pobiera Gradle ${V.gradle} i biblioteki – potrzebny internet).
 3. Wybierz urządzenie lub emulator i naciśnij **Run ▶**.
@@ -545,7 +559,10 @@ Profil zgodności / compatibility profile: **Android Studio ${V.studio}**
 ### Gdy coś nie działa / Troubleshooting
 | Komunikat / message | Rozwiązanie / fix |
 |---|---|
-| *incompatible version … of the Android Gradle plugin* | Twoje Android Studio jest starsze – wyeksportuj projekt ponownie z profilem „Starsze Android Studio”. / Re-export with the “older Android Studio” profile. |
+| *Could not install Gradle distribution* / *Connection timed out* / *Could not resolve com.android.tools.build:gradle* | Brak internetu lub blokada w sieci szkolnej. W CappyCoder: Eksport → **Dopasuj do mojego Android Studio** (wczytaj pusty projekt utworzony w Android Studio) – projekt użyje Gradle i AGP, które Android Studio już ma. / No internet or blocked network – use “Match my Android Studio” on export. |
+| *incompatible version … of the Android Gradle plugin* / *requires Android Studio …* | Twoje Android Studio jest starsze – wyeksportuj ponownie z profilem „Dopasuj do mojego Android Studio” albo „Starsze Android Studio”. / Re-export matched to your Android Studio. |
+| *Dependency … requires … compileSdk 36* | Wyeksportuj ponownie z profilem pasującym do Twojego SDK albo zainstaluj Android API 36 (*SDK Manager*). |
+| *Project … is not a Gradle project* / brak przycisku Run | Otwarto zły folder – wskaż folder z \`settings.gradle.kts\` (po rozpakowaniu ZIP często jest folder w folderze). |
 | *Unsupported class file major version* / *Incompatible Gradle JVM* | *Settings → Build Tools → Gradle → Gradle JDK* = **jbr-21** (lub 17). |
 | *SDK location not found* | Android Studio utworzy \`local.properties\` po otwarciu projektu; wybierz SDK w *SDK Manager*. |
 | *Failed to find target with hash string 'android-${V.compileSdk}'* | *Tools → SDK Manager* → zainstaluj Android API ${V.compileSdk} (lub kliknij link w komunikacie). |
