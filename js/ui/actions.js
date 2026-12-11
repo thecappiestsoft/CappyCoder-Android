@@ -26,7 +26,7 @@
         buttons: [
           { label: t('dialog.cancel') },
           { label: t('save.discard'), danger: true, onClick: () => { CC.projectStore.remove(cur.id).then(next); } },
-          { label: t('save.zip'), onClick: () => { CC.exporter.exportZip(cur.profile || 'modern').then(next); } },
+          { label: t('save.zip'), onClick: () => { CC.exporter.exportZip(CC.defaultProfile()).then(next); } },
           { label: t('save.keep'), primary: true, onClick: next }
         ]
       });
@@ -60,8 +60,8 @@
       [['en', t('np.lang.en')], ['pl', t('np.lang.pl')], ['both', t('np.lang.both')]].forEach(([v, l]) => lang.appendChild(h('option', { value: v }, l)));
       lang.value = CC.i18n.lang === 'pl' ? 'both' : 'en';
       const prof = h('select', { class: 'field' });
-      Object.entries(CC.profiles).forEach(([id, P]) => prof.appendChild(h('option', { value: id }, t('export.prof.' + id) + ` — AGP ${P.agp}, Kotlin ${P.kotlin}`)));
-      prof.value = 'modern';
+      ['custom', 'studio', 'modern', 'newest', 'legacy'].filter(id => CC.profiles[id]).map(id => [id, CC.profiles[id]]).forEach(([id, P]) => prof.appendChild(h('option', { value: id }, t('export.prof.' + id) + ` — AGP ${P.agp}, Kotlin ${P.kotlin}`)));
+      prof.value = CC.defaultProfile();
       const body = h('div', { class: 'form' },
         h('div', { class: 'form-label' }, t('np.template')), grid,
         h('div', { class: 'form-row2' },

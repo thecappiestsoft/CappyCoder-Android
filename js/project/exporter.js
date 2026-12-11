@@ -69,7 +69,7 @@
     /** Pliki projektu gotowe do zapisu (binarne zasoby z data: URL → bajty). */
     projectFiles(profileId) {
       const p = CC.project.data;
-      const prof = CC.profiles[profileId || p.profile || 'modern'] || CC.profiles.modern;
+      const prof = CC.profiles[profileId || CC.defaultProfile()] || CC.profiles.studio;
       const root = folderName(p);
       let src = Object.assign({}, CC.project.files);
       // Brakujące importy (symulator je wybacza, kompilator Kotlina – nie)
@@ -91,9 +91,9 @@
     exportDialog() {
       const t = CC.t;
       const { h } = CC.util;
-      let chosen = CC.project.data.profile || 'modern';
+      let chosen = CC.defaultProfile();
       const list = h('div', { class: 'profile-list' });
-      ['modern', 'newest', 'legacy'].forEach(id => {
+      ['custom', 'studio', 'modern', 'newest', 'legacy'].filter(id => CC.profiles[id]).forEach(id => {
         const pr = CC.profiles[id];
         const row = h('label', { class: 'profile-row' + (id === chosen ? ' on' : '') },
           h('input', { type: 'radio', name: 'prof', value: id, checked: id === chosen }),
@@ -102,9 +102,12 @@
         list.appendChild(row);
       });
       const problems = CC.lint.run().filter(x => x.severity === 'error');
+      const match = h('button', { class: 'btn small', onclick: () => CC.exporter.matchStudio(() => { const s = document.querySelector('.modal-scrim'); if (s) s.remove(); CC.exporter.exportDialog(); }) }, t('export.match'));
       const body = h('div', { class: 'dlg-rich' },
         h('p', null, t('export.info')),
         list,
+        h('div', { class: 'profile-match' }, match, h('span', { class: 'hint' }, t('export.matchHint'))),
+        h('p', { class: 'hint' }, t('export.openHint')),
         problems.length ? h('p', { class: 'warn' }, t('export.hasErrors', { n: problems.length })) : h('p', { class: 'ok-text' }, t('export.noErrors')),
         h('p', { class: 'hint' }, t('export.includes')));
       CC.ui.dialog({
@@ -112,9 +115,57 @@
         buttons: [
           problems.length ? { label: t('export.showProblems'), onClick: () => CC.tools.show('problems') } : null,
           { label: t('dialog.cancel') },
-          { label: t('build.exportZip'), primary: true, onClick: () => { CC.project.data.profile = chosen; CC.project.saveNow(); CC.exporter.exportZip(chosen); } }
+          { label: t('build.exportZip'), primary: true, onClick: () => { CC.project.data.profile = chosen; CC.util.store.set('cc.export.profile', chosen); CC.project.saveNow(); CC.exporter.exportZip(chosen); } }
         ].filter(Boolean)
       });
+    },
+
+    /**
+     * „Dopasuj do mojego Android Studio”: wczytuje pusty projekt utworzony w Android Studio (ZIP lub pliki)
+     * i zapisuje jego wersje narzędzi (AGP, Gradle, Kotlin, compileSdk, Java) jako profil „custom”.
+     * Wersje bibliotek dobieramy do compileSdk (sprawdzone zestawy), bo nowe biblioteki wymagają wyższego API.
+     */
+    matchStudio(done) {
+      const input = CC.util.h('input', { type: 'file', accept: '.zip,.toml,.properties,.kts', multiple: true });
+      input.addEventListener('change', async () => {
+        const texts = {};
+        try {
+          for (const f of input.files) {
+            if (/\.zip$/i.test(f.name)) {
+              const entries = await CC.zip.read(await f.arrayBuffer());
+              for (const [path, data] of Object.entries(entries)) {
+                if (/(libs\.versions\.toml|gradle-wrapper\.properties|app\/build\.gradle(\.kts)?)$/.test(path)) texts[path.replace(/^.*?(gradle\/|app\/)/, '$1')] = typeof data === 'string' ? data : new TextDecoder().decode(data);
+              }
+            } else texts[f.name] = await f.text();
+          }
+          const toml = Object.entries(texts).find(([k]) => /libs\.versions\.toml$/.test(k));
+          const wrap = Object.entries(texts).find(([k]) => /gradle-wrapper\.properties$/.test(k));
+          const app = Object.entries(texts).find(([k]) => /build\.gradle/.test(k));
+          const ver = key => toml && (new RegExp('^' + key + '\\s*=\\s*"([^"]+)"', 'm').exec(toml[1]) || [])[1];
+          const agp = ver('agp'), kotlin = ver('kotlin');
+          const gradle = wrap && (/gradle-([\d.]+)-(?:bin|all)\.zip/.exec(wrap[1]) || [])[1];
+          if (!agp || !gradle) throw new Error(CC.t('export.matchFail'));
+          const num = re => app && +((re.exec(app[1]) || [])[1] || 0);
+          const compileSdk = num(/compileSdk\s*=\s*(\d+)/) || num(/release\((\d+)\)/) || 35;
+          const targetSdk = num(/targetSdk\s*=\s*(\d+)/) || compileSdk;
+          const jvm = (app && (/VERSION_(\d+)/.exec(app[1]) || [])[1]) || '11';
+          const base = compileSdk >= 36 ? CC.profiles.newest : compileSdk >= 35 ? CC.profiles.studio : CC.profiles.legacy;
+          const prof = Object.assign({}, base, {
+            id: 'custom', agp, gradle, kotlin: kotlin || base.kotlin, compileSdk, targetSdk, jvm,
+            junit: ver('junit') || base.junit, androidxJunit: ver('junitVersion') || base.androidxJunit, espresso: ver('espressoCore') || base.espresso,
+            kotlinDsl: app && /compilerOptions/.test(app[1]) && !/kotlinOptions/.test(app[1]) ? 'compilerOptions' : (/^2\.[2-9]/.test(kotlin || '') ? 'compilerOptions' : 'options'),
+            studio: CC.t('export.prof.custom.short')
+          });
+          CC.profiles.custom = prof;
+          CC.util.store.set('cc.profile.custom', prof);
+          CC.util.store.set('cc.export.profile', 'custom');
+          CC.ui.toast(CC.t('export.matched', { agp, gradle, kotlin: prof.kotlin, api: compileSdk }));
+          if (done) done();
+        } catch (e) {
+          CC.ui.dialog({ title: CC.t('export.match'), body: String(e.message || e), buttons: [{ label: 'OK', primary: true }] });
+        }
+      });
+      input.click();
     },
 
     async exportZip(profileId) {
@@ -169,7 +220,7 @@
       const minSdk = (meta && meta.minSdk) || +((/minSdk\s*=?\s*(\d+)/.exec(gradle) || [])[1] || 24);
       const settings = files['settings.gradle.kts'] || files['settings.gradle'] || '';
       const name = (meta && meta.name) || (/rootProject\.name\s*=\s*["']([^"']+)["']/.exec(settings) || [])[1] || file.name.replace(/\.zip$/i, '');
-      const profile = (meta && meta.profile) || 'modern';
+      const profile = (meta && meta.profile && CC.profiles[meta.profile]) ? meta.profile : CC.defaultProfile();
       return { name, pkg, minSdk, version: 2, profile, files };
     },
 

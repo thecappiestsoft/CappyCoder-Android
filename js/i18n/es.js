@@ -94,7 +94,7 @@ window.CC.i18nDicts.es = {
   'tpl.quiz': 'Cuestionario', 'tpl.quiz.desc': 'RadioGroup, data class, puntuación',
   'export.info': 'Elige tu versión de Android Studio. El ZIP incluye Gradle Wrapper (gradlew), así que se abre sin configuración extra.',
   'export.prof.legacy': 'Android Studio anterior (Hedgehog – Koala)', 'export.prof.legacy.desc': 'AGP 8.2 · Kotlin 1.9 · API 34',
-  'export.prof.modern': 'Android Studio Ladybug o posterior (recomendado)', 'export.prof.modern.desc': 'AGP 8.7 · Kotlin 2.0 · API 35',
+  'export.prof.modern': 'Android Studio Ladybug 2024.2', 'export.prof.modern.desc': 'AGP 8.7 · Kotlin 2.0 · API 35',
   'export.prof.newest': 'Android Studio más reciente (Narwhal 2025.1+)', 'export.prof.newest.desc': 'AGP 8.13 · Kotlin 2.2 · API 36',
   'export.hasErrors': 'El proyecto tiene {n} error(es): Android Studio no lo compilará hasta corregirlos.', 'export.noErrors': 'Sin errores: el proyecto debería compilar en Android Studio.',
   'export.includes': 'Incluye: Gradle Wrapper, pruebas, .gitignore, README y un flujo de GitHub Actions que compila el APK.', 'export.showProblems': 'Ver problemas',
@@ -154,5 +154,10 @@ window.CC.i18nDicts.es = {
   'clk.clock': 'Reloj', 'clk.stopwatch': 'Cronómetro', 'clk.timer': 'Temporizador', 'clk.start': 'Iniciar', 'clk.stop': 'Parar', 'clk.lap': 'Vuelta', 'clk.reset': 'Reiniciar', 'clk.timeUp': '¡Se acabó el tiempo!',
   'dev.qrHint': 'Escanéalo con la cámara del teléfono para abrir la vista previa.', 'dev.qrTooLong': 'El enlace es demasiado largo para un código QR ({n} caracteres): cópialo o compártelo.',
   'dm.create': 'Crear dispositivo', 'dm.createBtn': 'Crear', 'dm.preset': 'Perfil', 'dm.width': 'Ancho (dp)', 'dm.height': 'Alto (dp)', 'dm.radius': 'Radio de esquinas',
-  'dm.createHint': 'El dispositivo aparecerá en la lista y en el emulador.', 'dm.delete': 'Eliminar dispositivo'
+  'dm.createHint': 'El dispositivo aparecerá en la lista y en el emulador.', 'dm.delete': 'Eliminar dispositivo',
+  'export.prof.studio': 'Android Studio Meerkat / 2025 (recomendado – como un proyecto vacío nuevo)', 'export.prof.custom': 'Mi Android Studio (ajustado)', 'export.prof.custom.short': 'de tu aula',
+  'export.match': 'Ajustar a mi Android Studio…', 'export.matchHint': 'Carga el ZIP de un proyecto vacío creado en Android Studio: la exportación usará exactamente las mismas versiones de Gradle, AGP y Kotlin.',
+  'export.matchFail': 'No se encontró gradle/libs.versions.toml ni gradle-wrapper.properties. Carga el ZIP de un proyecto vacío completo de Android Studio.',
+  'export.matched': 'Ajustado: AGP {agp}, Gradle {gradle}, Kotlin {kotlin}, API {api}',
+  'export.openHint': 'En Android Studio: File → Open… y elige la carpeta que contiene settings.gradle.kts (tras descomprimir, no la carpeta superior).'
 };

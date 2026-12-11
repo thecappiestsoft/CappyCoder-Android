@@ -94,7 +94,7 @@ window.CC.i18nDicts.de = {
   'tpl.quiz': 'Quiz', 'tpl.quiz.desc': 'RadioGroup, data class, Punktestand',
   'export.info': 'Wähle deine Android-Studio-Version. Die ZIP enthält den Gradle Wrapper (gradlew) und öffnet sich ohne weitere Einrichtung.',
   'export.prof.legacy': 'Älteres Android Studio (Hedgehog – Koala)', 'export.prof.legacy.desc': 'AGP 8.2 · Kotlin 1.9 · API 34',
-  'export.prof.modern': 'Android Studio Ladybug oder neuer (empfohlen)', 'export.prof.modern.desc': 'AGP 8.7 · Kotlin 2.0 · API 35',
+  'export.prof.modern': 'Android Studio Ladybug 2024.2', 'export.prof.modern.desc': 'AGP 8.7 · Kotlin 2.0 · API 35',
   'export.prof.newest': 'Neuestes Android Studio (Narwhal 2025.1+)', 'export.prof.newest.desc': 'AGP 8.13 · Kotlin 2.2 · API 36',
   'export.hasErrors': 'Das Projekt hat {n} Fehler – Android Studio kompiliert es erst nach der Korrektur.', 'export.noErrors': 'Keine Fehler gefunden – das Projekt sollte in Android Studio bauen.',
   'export.includes': 'Enthalten: Gradle Wrapper, Tests, .gitignore, README und ein GitHub-Actions-Workflow, der die APK baut.', 'export.showProblems': 'Probleme anzeigen',
@@ -154,5 +154,10 @@ window.CC.i18nDicts.de = {
   'clk.clock': 'Uhr', 'clk.stopwatch': 'Stoppuhr', 'clk.timer': 'Timer', 'clk.start': 'Start', 'clk.stop': 'Stopp', 'clk.lap': 'Runde', 'clk.reset': 'Zurücksetzen', 'clk.timeUp': 'Zeit abgelaufen!',
   'dev.qrHint': 'Mit der Handykamera scannen, um die App-Vorschau zu öffnen.', 'dev.qrTooLong': 'Der Link ist zu lang für einen QR-Code ({n} Zeichen) – kopiere oder teile ihn.',
   'dm.create': 'Gerät erstellen', 'dm.createBtn': 'Erstellen', 'dm.preset': 'Vorlage', 'dm.width': 'Breite (dp)', 'dm.height': 'Höhe (dp)', 'dm.radius': 'Eckenradius',
-  'dm.createHint': 'Das Gerät erscheint in der Geräteliste und im Emulator.', 'dm.delete': 'Gerät löschen'
+  'dm.createHint': 'Das Gerät erscheint in der Geräteliste und im Emulator.', 'dm.delete': 'Gerät löschen',
+  'export.prof.studio': 'Android Studio Meerkat / 2025 (empfohlen – wie ein neues leeres Projekt)', 'export.prof.custom': 'Mein Android Studio (angepasst)', 'export.prof.custom.short': 'aus deinem Computerraum',
+  'export.match': 'An mein Android Studio anpassen…', 'export.matchHint': 'ZIP eines leeren, in Android Studio erstellten Projekts laden – der Export nutzt genau dieselben Gradle-, AGP- und Kotlin-Versionen.',
+  'export.matchFail': 'gradle/libs.versions.toml oder gradle-wrapper.properties nicht gefunden. Lade die ZIP eines ganzen leeren Android-Studio-Projekts.',
+  'export.matched': 'Angepasst: AGP {agp}, Gradle {gradle}, Kotlin {kotlin}, API {api}',
+  'export.openHint': 'In Android Studio: File → Open… und den Ordner mit settings.gradle.kts wählen (nach dem Entpacken nicht den übergeordneten Ordner).'
 };
