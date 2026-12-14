@@ -1,5 +1,7 @@
 # CappyCoder Android
 
+🌐 **Opis, zrzuty ekranu i wskazówki dla nauczycieli:** [CappyCoder Android na CappySoft.pl](https://cappysoft.pl/2026/11/29/cappycoder-android/)
+
 <img src="assets/icons/logo.svg" width="96" alt="CappyCoder Android">
 
 **PL** · Wizualne tworzenie aplikacji na Androida w **Kotlinie**, bezpośrednio w przeglądarce, w interfejsie wzorowanym na Android Studio. Projekty eksportujesz jako gotowy projekt Gradle do **Android Studio**, a plik APK zbudujesz w **GitHub Actions**.
