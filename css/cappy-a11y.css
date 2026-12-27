@@ -1,0 +1,10 @@
+/* cappy-a11y v1 – wspólna warstwa */
+.a11y-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+h1:focus, h2:focus { outline: none; }
+.a11y-skok { position: fixed; left: 8px; top: 8px; z-index: 99; padding: 10px 16px; border-radius: 8px; background: #fff; color: #111; font-weight: 700; } .a11y-skok:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+main:focus, [role=main]:focus { outline: none; }
+th { position: relative; }
+/* kontrast (1.4.3), cele 24 px (2.5.8) */
+[data-theme=light] .brand-android { color: #0a6e3d !important; } [data-theme=light] .tree-ic { color: #0a6e3d !important; } .tab-close { min-width: 24px; min-height: 24px; } :root[data-theme=light] { --muted: #5c5f66; --ok: #1d7a34; --accent: #2458c4; } :root[data-theme=dark] { --muted: #a9adb5; } .btn.primary { background: #2458c4; color: #fff; } .hint, .dim, .empty { opacity: 1; } .onboarding > .hint { color: var(--muted); } .wing-down { min-height: 24px; }
+@media (max-width: 480px) { .right-panel { min-width: 0; } .titlebar { flex-wrap: wrap; height: auto; min-height: var(--titlebar-h); } .main-toolbar { flex: 1 1 100%; flex-wrap: wrap; } .lang-btn { min-width: 32px; height: 28px; } .resizer .wing { z-index: 25; } .le-wing .wing { top: 78%; } .emu-extended { left: 4px !important; right: 4px !important; width: auto !important; max-width: none !important; } .statusbar { height: auto; flex-wrap: wrap; } } .lang-btn.on { background: #2458c4; } .pal-ic { color: #101a14 !important; } [data-theme=dark] .pal-ic { color: #fff !important; } .wing { min-width: 24px; } .lang-btn { min-width: 24px; min-height: 24px; }
+.pt-row:focus-visible, .tree-row:focus-visible, .pal-item:focus-visible, .tab-name:focus-visible { outline: 2px solid #2458c4; outline-offset: -2px; } [data-theme=dark] .pt-row:focus-visible, [data-theme=dark] .tree-row:focus-visible, [data-theme=dark] .pal-item:focus-visible, [data-theme=dark] .tab-name:focus-visible { outline-color: #9dbcf5; }
