@@ -15,12 +15,13 @@ Błędy WCAG w axe przed i po poprawkach: 350 → 0. Liczone łącznie na 76 ekr
 - [x] Drzewo projektu, karty plików, paleta i drzewo komponentów działają z klawiatury (2.1.1)
 - [x] Alt i strzałki zmieniają kolejność komponentów bez przeciągania (2.5.7)
 - [x] Uchwyty paneli, przyciski języka i zamykania kart mają co najmniej 24 px (2.5.8)
+- [x] Klawiatura na dalszych ekranach: skrypt przeszedł klawiszem Tab 19 ekranów. Nigdzie się nie zaciął, a każdy element ma nazwę (2.1.1, 2.1.2, 4.1.2)
+- [x] Okna: Esc zamyka sprawdzone okno (2.1.2)
+- [x] Z edytora kodu i terminala wychodzi się klawiszami Esc, a potem Tab. Wcześniej Tab nie pozwalał ich opuścić (2.1.2)
 
 ## Do zrobienia
 
 - [ ] Test z NVDA i ręczny test klawiaturą.
-- [ ] Okna i komunikaty: test klawiatury ich nie objął.
-- [ ] Klawiatura na dalszych ekranach: skrypt sprawdził tylko ekran startowy.
 
 ## Zgłaszanie problemów
 
