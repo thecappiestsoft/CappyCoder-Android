@@ -5,7 +5,7 @@ Ostatni przegląd: 2026-12-27 (axe-core w Chrome, klawiatura sprawdzona skryptem
 
 Czytnik ekranu (NVDA) i test ręczny: jeszcze nie wykonane.
 
-Błędy WCAG w axe przed i po poprawkach: None → 0. Liczone łącznie na 76 ekranach, po polsku i angielsku, przy 1280 i 320 px. Test automatyczny wykrywa tylko część problemów.
+Błędy WCAG w axe przed i po poprawkach: 350 → 0. Liczone łącznie na 76 ekranach, po polsku i angielsku, przy 1280 i 320 px. Test automatyczny wykrywa tylko część problemów.
 
 ## Spełnione
 
