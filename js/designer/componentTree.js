@@ -49,6 +49,7 @@
           if (this.collapsed.has(node.uid)) this.collapsed.delete(node.uid); else this.collapsed.add(node.uid);
           this.render();
         });
+        row._ed = ed; row._node = node; /* dla obsługi z klawiatury (cappy-a11y.js) */
         row.addEventListener('click', () => ed.select(node));
         row.addEventListener('contextmenu', e => ed.contextMenu(e, node));
         row.addEventListener('dblclick', () => { if (node !== ed.root) ed.attrs.focusAttr('android:id'); });

@@ -132,3 +132,7 @@ Więcej: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).
 
 Kod Kotlin wszystkich 8 szablonów jest sprawdzany prawdziwym kompilatorem Kotlin 2.0.21 (z wygenerowanymi klasami `R` i ViewBinding). Jeśli Android Studio zgłasza *„incompatible AGP version”*, wyeksportuj projekt ponownie z profilem „Starsze Android Studio”. Szczegóły i rozwiązywanie problemów są w `README.md` wewnątrz eksportowanego ZIP.
 The Kotlin code of all 8 templates is checked with the real Kotlin 2.0.21 compiler (with generated `R` and ViewBinding classes). If Android Studio reports *“incompatible AGP version”*, re-export using the “Older Android Studio” profile. Troubleshooting is described in the `README.md` inside the exported ZIP.
+
+## Dostępność
+
+Stan dostępności (WCAG 2.2 AA) opisuje [DOSTEPNOSC.md](DOSTEPNOSC.md).
