@@ -133,6 +133,12 @@ Więcej: [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md).
 Kod Kotlin wszystkich 8 szablonów jest sprawdzany prawdziwym kompilatorem Kotlin 2.0.21 (z wygenerowanymi klasami `R` i ViewBinding). Jeśli Android Studio zgłasza *„incompatible AGP version”*, wyeksportuj projekt ponownie z profilem „Starsze Android Studio”. Szczegóły i rozwiązywanie problemów są w `README.md` wewnątrz eksportowanego ZIP.
 The Kotlin code of all 8 templates is checked with the real Kotlin 2.0.21 compiler (with generated `R` and ViewBinding classes). If Android Studio reports *“incompatible AGP version”*, re-export using the “Older Android Studio” profile. Troubleshooting is described in the `README.md` inside the exported ZIP.
 
+## Program na Windows, macOS i Linux
+
+Gotowe wersje, które działają bez internetu i przeglądarki, są w [wydaniach](https://github.com/thecappiestsoft/CappyCoder-Android/releases/latest). Nie mają płatnego podpisu, więc przy pierwszym uruchomieniu system pokaże ostrzeżenie.
+
+Buduje je GitHub Actions z folderu [`desktop/`](desktop): podnieś wersję w `desktop/package.json`, scal zmianę i dodaj tag z tym samym numerem, np. `v1.0.1`. Paczki trafią do szkicu wydania.
+
 ## Dostępność
 
 Stan dostępności (WCAG 2.2 AA) opisuje [DOSTEPNOSC.md](DOSTEPNOSC.md).
